@@ -8,6 +8,11 @@ import {
   isPetId,
   petSlots,
 } from '../shared/pets';
+import {
+  BACKGROUNDS,
+  backgroundById,
+  ownedBackgrounds,
+} from '../shared/backgrounds';
 import { starterItem, starterItems } from '../shared/starter';
 import type { Claim, Item, Placed, PetResult, PetView } from '../shared/types';
 import { keys, type Store } from './store';
@@ -23,8 +28,8 @@ function toItem(
 ): Item | null {
   const { entry, category } = it;
   if (!entry) return null;
-  if (category !== 'food' && category !== 'clothes' && category !== 'scenery')
-    return null;
+  // Scenery items from before scenery became a background are no longer items.
+  if (category !== 'food' && category !== 'clothes') return null;
   return {
     id: `${day}:${rank}`,
     day,
@@ -63,6 +68,7 @@ export async function claimRewards(
   ]);
   const days: Claim['days'] = [];
   const items: Item[] = [];
+  const won: Claim['backgrounds'] = [];
   const pending = Object.keys(played)
     .filter((d) => !(d in claimed))
     .map(Number)
@@ -95,6 +101,14 @@ export async function claimRewards(
           keys.items(userId),
           Object.fromEntries(got.map((i) => [i.id, '1']))
         );
+      // A #1 finish wins the next background. Keyed by day, so it counts once.
+      if (
+        rank === '1' &&
+        (await store.hSetNX(keys.wins(userId), String(day), '1'))
+      ) {
+        const wins = await store.hLen(keys.wins(userId));
+        won.push(BACKGROUNDS[wins - 1]?.name ?? null);
+      }
     } catch (err) {
       // Give the day back, or a store error here would lose its items for good.
       await store.hDel(keys.claimed(userId), [String(day)]);
@@ -103,7 +117,7 @@ export async function claimRewards(
     days.push({ day, rank: rank === undefined ? null : Number(rank), count });
     items.push(...got);
   }
-  return days.length > 0 ? { days, items } : null;
+  return days.length > 0 ? { days, items, backgrounds: won } : null;
 }
 
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -112,13 +126,15 @@ export async function getPetView(
   store: Store,
   userId: string
 ): Promise<PetView> {
-  const [p, owned, unlockedHash, eaten, today] = await Promise.all([
+  const [p, owned, unlockedHash, eaten, today, wins] = await Promise.all([
     store.hGetAll(keys.player(userId)),
     store.hGetAll(keys.items(userId)),
     store.hGetAll(keys.pets(userId)),
     store.zAll(keys.eaten(userId)),
     dayNow(store),
+    store.hLen(keys.wins(userId)),
   ]);
+  const scenery = ownedBackgrounds(wins, BACKGROUNDS);
   const eatenOf = new Map(eaten.map((e) => [e.member, e.score]));
   // A food with no servings left is gone, even if removing it from the hash failed.
   const left = (i: Item) => SERVINGS - (eatenOf.get(i.id) ?? 0);
@@ -132,11 +148,7 @@ export async function getPetView(
     .sort((a, b) => b.day - a.day || a.rank - b.rank);
   const find = (id: string | undefined) =>
     items.find((i) => i.id === id) ?? null;
-  const placed: Placed = {
-    clothes: find(p.clothes),
-    sceneryBack: find(p.sceneryBack),
-    sceneryFront: find(p.sceneryFront),
-  };
+  const placed: Placed = { clothes: find(p.clothes) };
   const pet = isPetId(p.pet) ? p.pet : null;
   let fullness = FULL_MAX;
   if (pet !== null && p.full === undefined) {
@@ -155,6 +167,8 @@ export async function getPetView(
     slots: petSlots(Number(p.best ?? 0)),
     fullness,
     placed,
+    backgrounds: scenery.map((b) => b.id),
+    background: backgroundById(p.background, scenery).id,
     items,
     servings: Object.fromEntries(
       items.flatMap((i) => (i.category === 'food' ? [[i.id, left(i)]] : []))
@@ -164,8 +178,6 @@ export async function getPetView(
 
 const dayNow = async (store: Store) =>
   Number((await store.get(keys.currentDay)) ?? 0);
-
-type Slot = 'clothes' | 'sceneryBack' | 'sceneryFront';
 
 export async function updatePet(
   store: Store,
@@ -219,24 +231,19 @@ export async function updatePet(
         : null);
     if (!item) return fail('That item is not yours.');
     if (item.category === 'food') return fail('Food is for eating.');
-    const p = await store.hGetAll(player);
-    const set = (slot: Slot) => store.hSet(player, { [slot]: item.id });
-    if (item.category === 'clothes') {
-      if (p.clothes === item.id) await store.hDel(player, ['clothes']);
-      else await set('clothes');
-    } else if (p.sceneryBack === item.id) {
-      await store.hDel(player, ['sceneryBack']);
-    } else if (p.sceneryFront === item.id) {
-      await store.hDel(player, ['sceneryFront']);
-    } else {
-      await set(
-        !p.sceneryBack
-          ? 'sceneryBack'
-          : !p.sceneryFront
-            ? 'sceneryFront'
-            : 'sceneryBack'
-      );
-    }
+    if ((await store.hGet(player, 'clothes')) === item.id)
+      await store.hDel(player, ['clothes']);
+    else await store.hSet(player, { clothes: item.id });
+    return done();
+  }
+
+  if (act.type === 'background') {
+    const id: unknown = 'id' in act ? act.id : undefined;
+    if (typeof id !== 'string') return fail(BAD_ACTION);
+    const wins = await store.hLen(keys.wins(a.userId));
+    if (!ownedBackgrounds(wins, BACKGROUNDS).some((b) => b.id === id))
+      return fail('That background is not yours.');
+    await store.hSet(player, { background: id });
     return done();
   }
 

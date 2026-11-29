@@ -9,7 +9,20 @@ import {
   pageSlice,
   petLabel,
   unlockLine,
+  winLine,
 } from './text';
+
+describe('winLine', () => {
+  it('names the background won', () => {
+    expect(winLine('Sunset')).toBe('You won the Sunset background.');
+  });
+
+  it('says plainly when the background is not drawn yet', () => {
+    expect(winLine(null)).toBe(
+      'Your new background is still being drawn. It shows up in Scenery when it is ready.'
+    );
+  });
+});
 
 describe('homeStep', () => {
   it('goes from drawing, to giving hearts, to looking at your drawing', () => {

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { PointerEvent } from 'react';
 import { createPortal } from 'react-dom';
+import { BACKGROUNDS, MEADOW, backgroundById } from '../../shared/backgrounds';
+import type { Background } from '../../shared/backgrounds';
 import { FULL_MAX, PETS } from '../../shared/pets';
 import type { PetId } from '../../shared/pets';
 import type { Item, PetAction, PetView } from '../../shared/types';
@@ -81,17 +83,32 @@ const slotOf = (size: number) =>
   }) as const;
 
 const placedIds = (pv: PetView): ReadonlySet<string> =>
-  new Set(
-    [pv.placed.clothes, pv.placed.sceneryBack, pv.placed.sceneryFront].flatMap(
-      (item) => (item === null ? [] : [item.id])
-    )
+  new Set(pv.placed.clothes === null ? [] : [pv.placed.clothes.id]);
+
+const ALL_BACKGROUNDS = [MEADOW, ...BACKGROUNDS];
+const WIN_HINT = 'Place #1 in a day to win a new background.';
+
+/** A background in small: its sky over its grass. */
+function Scene(props: { bg: Background }) {
+  return (
+    <span className="scene" aria-hidden="true">
+      <img src={props.bg.sky} alt="" />
+      <img src={props.bg.grass} alt="" />
+    </span>
   );
+}
 
 /**
  * The inventory: the waffle panel holds what the player owns, four tabs sort it.
- * Clothes and scenery are placed with the pet. Food is fed to it, one serving at a time.
+ * Clothes are worn by the pet. Food is fed to it, one serving at a time.
+ * Scenery is the background, won by placing #1 in a day.
  */
-export function Inventory(props: { onBack: () => void; start?: Tab }) {
+export function Inventory(props: {
+  onBack: () => void;
+  start?: Tab;
+  /** Called with the background now in use, so the stage changes at once. */
+  onBackground?: (id: string) => void;
+}) {
   const [pv, setPv] = useState<PetView | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>(props.start ?? 'food');
@@ -158,6 +175,8 @@ export function Inventory(props: { onBack: () => void; start?: Tab }) {
       const result = await api.updatePet(action);
       if (result.ok) {
         setPv(result.pet);
+        if (action.type === 'background')
+          props.onBackground?.(result.pet.background);
         // With reduced motion nothing animates: the line of text and the
         // berries already say it was fed.
         if (
@@ -229,11 +248,15 @@ export function Inventory(props: { onBack: () => void; start?: Tab }) {
   const placed = placedIds(pv);
   const onPets = tab === 'pets';
   const onFood = tab === 'food';
+  const onScenery = tab === 'scenery';
   const full = pv.fullness >= FULL_MAX;
-  const items: Item[] = onPets
-    ? []
-    : pv.items.filter((i) => i.category === tab);
-  const pages = onPets ? 1 : pageCount(items.length);
+  const items: Item[] =
+    onPets || onScenery ? [] : pv.items.filter((i) => i.category === tab);
+  // ponytail: one page of backgrounds (12). Page them once the owner has drawn more.
+  const scenery = pv.backgrounds
+    .slice(0, 12)
+    .map((id) => backgroundById(id, ALL_BACKGROUNDS));
+  const pages = onPets || onScenery ? 1 : pageCount(items.length);
   const at = Math.min(page, pages - 1);
   const shown = pageSlice(items, at);
   const tabName = TABS.find((t) => t.id === tab)?.name ?? '';
@@ -255,6 +278,7 @@ export function Inventory(props: { onBack: () => void; start?: Tab }) {
   // What the plate under the panel says, and the one cream button (if any).
   const item = onPets ? undefined : items.find((i) => i.id === sel);
   const pet = onPets ? PETS.find((p) => p === sel) : undefined;
+  const bg = onScenery ? scenery.find((b) => b.id === sel) : undefined;
   let text =
     pages > 1
       ? `Page ${at + 1} of ${pages}. Tap an item to see it.`
@@ -282,6 +306,16 @@ export function Inventory(props: { onBack: () => void; start?: Tab }) {
       } else {
         text = unlockLine(pv.slots);
       }
+    }
+  } else if (onScenery) {
+    const only = scenery.length === 1;
+    text = only ? WIN_HINT : 'Tap a background.';
+    if (bg !== undefined) {
+      const inUse = bg.id === pv.background;
+      text = inUse ? `${bg.name} is in use.` : `${bg.name}.`;
+      if (only) text = `${text} ${WIN_HINT}`;
+      if (!inUse)
+        action = { label: 'Use', act: { type: 'background', id: bg.id } };
     }
   } else if (items.length === 0) {
     text = onFood
@@ -451,6 +485,13 @@ export function Inventory(props: { onBack: () => void; start?: Tab }) {
         </span>
       );
     }
+    if (bg !== undefined) {
+      return (
+        <span style={{ ...slotOf(L.slot), position: 'relative' }}>
+          <Scene bg={bg} />
+        </span>
+      );
+    }
     return null;
   })();
 
@@ -485,6 +526,24 @@ export function Inventory(props: { onBack: () => void; start?: Tab }) {
         alt=""
         style={{ ...L.panel, width: 31 * L.k, height: 28 * L.k }}
       />
+      {onScenery &&
+        scenery.map((b, i) => (
+          <button
+            key={b.id}
+            className="entry"
+            style={pocket(L, i)}
+            aria-label={`${b.name}${b.id === pv.background ? ', in use' : ''}`}
+            aria-pressed={sel === b.id}
+            onClick={() => select(b.id)}
+          >
+            <Scene bg={b} />
+            {b.id === pv.background && (
+              <span className="badge">
+                <Icon name="check" />
+              </span>
+            )}
+          </button>
+        ))}
       {onPets
         ? PETS.map((p: PetId, i) => {
             const owned = pv.unlocked.includes(p);
