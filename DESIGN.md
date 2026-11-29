@@ -241,7 +241,7 @@ Each drawing sits on paper in a pocket of the waffle panel. Hover lifts it 4px. 
 
 ### The pet and its things
 
-The pet stands on the grass at 12 times its drawn size, with the owner's nameplate under it and the owner's edit button beside the nameplate. A pet with no fullness left shows a small pixel "z z". Scenery items sit beside the pet as drawings on small paper cards with a hard grey outline. Clothes are the one place a drawing is shown without paper: lines only, on the pet's head. Food is eaten, so it is never shown in the scene.
+The pet stands on the grass at 12 times its drawn size, with the owner's nameplate under it and the owner's edit button beside the nameplate. A pet with no fullness left shows a small pixel "z z". Nothing stands beside the pet: scenery is the background now (see Backgrounds). Clothes are the one place a drawing is shown without paper: lines only, on the pet's head. Food is eaten, so it is never shown in the scene.
 
 Each pet is drawn from one strip of 14 frames (`public/art/<pet>-fed.png`), which holds its resting, blinking, and eating poses. The old single sprites are gone.
 
@@ -265,7 +265,11 @@ Three pixel dewberries in a row, the same pattern as hearts: purple when full, a
 
 ### Inventory
 
-The owner's waffle panel at 12 times its drawn size. Each pocket holds one owned drawing on paper. Four labelled tab buttons sit above the panel's four dot groups, and the chosen tab takes the toggled look. A pixel check marks what is placed and which pet is current. The plate under the panel shows the chosen item larger, who made it, and the one cream button: Place or Take away for clothes and scenery, Feed for food. Each food carries a small grey number plate at its corner with the servings it has left, and the Food tab keeps the pet's fullness in sight beside the button.
+The owner's waffle panel at 12 times its drawn size. Each pocket holds one owned drawing on paper. Four labelled tab buttons sit above the panel's four dot groups, and the chosen tab takes the toggled look. A pixel check marks what is placed and which pet is current. The plate under the panel shows the chosen item larger, who made it, and the one cream button: Place or Take away for clothes, Use for a background, Feed for food.
+
+### Backgrounds
+
+The Scenery tab holds backgrounds, not drawings. Each pocket shows a background in small, its sky over its grass, and the one in use has the check. Use puts the chosen one behind every screen at once (the title menu keeps its own art). With only the Meadow, the plate says "Place #1 in a day to win a new background." A background is the owner's sky and grass pair, 96 x 32 art pixels each, drawn at 12 times and mirrored past the picture like the Meadow, with a top and bottom fill color sampled from its edges. Each food carries a small grey number plate at its corner with the servings it has left, and the Food tab keeps the pet's fullness in sight beside the button.
 
 ### Claim card
 
