@@ -1,7 +1,7 @@
 /**
  * The owner's main menu, in art pixels. The canvas is 148 x 98. The logo and
  * the two buttons form one column in its middle: the logo, then DRAW starting
- * 34 rows below the logo's top, then UR PET 3 rows under DRAW.
+ * 34 rows below the logo's top, then PETS 3 rows under DRAW.
  */
 export const MENU = {
   w: 148,

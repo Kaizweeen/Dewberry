@@ -184,8 +184,8 @@ export function App() {
             onClick: () => setScreen(STEP_SCREEN[homeStep(view)]),
           },
           {
-            art: '/art/menu-pet.png',
-            label: 'Your pet',
+            art: '/art/menu-pets.png',
+            label: 'Pets',
             onClick: () => setScreen('home'),
           },
         ]}
@@ -219,6 +219,7 @@ export function App() {
             view={view}
             pet={pet}
             onStep={(step) => setScreen(STEP_SCREEN[step])}
+            onHome={() => setScreen('menu')}
             onFeed={() => openInventory('food')}
             onInventory={() => openInventory('clothes')}
             onPetChanged={(p: PetView) =>
@@ -236,7 +237,7 @@ export function App() {
         return (
           <Draw
             view={view}
-            onHome={() => setScreen('home')}
+            onHome={() => setScreen('menu')}
             onClosed={showClosed}
             onSubmitted={(result) => {
               setView({
@@ -250,25 +251,29 @@ export function App() {
             }}
           />
         );
-      case 'gallery':
+      case 'gallery': {
+        // Done goes on to the result. Home goes back to the title menu.
+        const leave = (to: Screen) => (heartsLeft: number) => {
+          setView({ ...view, heartsLeft });
+          setScreen(to);
+          refresh();
+        };
         return (
           <Gallery
             view={view}
             onClosed={showClosed}
-            onDone={(heartsLeft) => {
-              setView({ ...view, heartsLeft });
-              setScreen('result');
-              refresh();
-            }}
+            onDone={leave('result')}
+            onHome={leave('menu')}
           />
         );
+      }
       case 'result':
         return (
           <Result
             view={view}
             pet={pet}
             onGiveHearts={() => setScreen('gallery')}
-            onHome={() => setScreen('home')}
+            onHome={() => setScreen('menu')}
           />
         );
       case 'inventory':

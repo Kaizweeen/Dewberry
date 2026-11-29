@@ -46,6 +46,10 @@ const DESKTOP = {
   buttons: { left: 460, top: 406, width: 328 },
 } as const;
 
+// Silkscreen runs about 18 pixels a letter at 24px, so 13 letters fit the
+// narrower (wide stage) prompt plate. Longer prompts step down to 16px, the
+// next size at which the pixel font stays crisp.
+const FITS_T24 = 13;
 const NOTICE_MS = 4000;
 const CONFIRM_MS = 4000;
 const PULSE_GAP_MS = 500;
@@ -214,6 +218,7 @@ export function Draw(props: {
   const chip = colors.length > 4 ? 26 : 40;
   const tooLittle = inkUsed(strokes) < MIN_INK;
   const label = sending ? 'Sending' : armed ? 'Sure? It is final' : 'Submit';
+  const ask = `Draw ${view.prompt}`;
 
   return (
     <>
@@ -227,13 +232,16 @@ export function Draw(props: {
         <img src="/art/home-btn.png" alt="" />
       </button>
       <div
-        className="px"
+        className="px cue"
         style={{ ...L.prompt, height: 44 }}
         aria-live="polite"
       >
         {notice === null ? (
-          <h1 className="t24 display" style={{ padding: '3px 12px 0' }}>
-            {view.prompt}
+          <h1
+            className={ask.length <= FITS_T24 ? 't24' : 't16'}
+            style={{ padding: '3px 12px 0' }}
+          >
+            {ask}
           </h1>
         ) : (
           <p className="t12" style={{ padding: '3px 8px 0' }}>
@@ -256,6 +264,11 @@ export function Draw(props: {
         >
           <Lines drawing={strokes} />
         </svg>
+        {strokes.length === 0 && (
+          <p className="hint t24" aria-hidden="true">
+            {ask} here
+          </p>
+        )}
       </div>
       <div className="px" style={{ ...L.meter, height: 36 }}>
         <div

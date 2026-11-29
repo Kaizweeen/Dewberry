@@ -190,11 +190,15 @@ body {
   color: var(--line);
 }
 
-.tab {
+/* Cream is the instruction color: inventory tabs, and the plate that says what to do now. */
+.tab,
+.cue {
   --fill: var(--cream);
   --edge-hi: var(--caramel-hi);
   --edge-lo: var(--caramel-lo);
   color: var(--toast);
+}
+.tab {
   white-space: nowrap;
 }
 .tab span {
@@ -323,6 +327,18 @@ img.starter {
 }
 .paper {
   background: var(--paper);
+}
+/* The prompt again, on blank paper, where a new player is already looking. */
+.board .hint {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  text-align: center;
+  text-wrap: balance;
+  color: var(--line);
+  pointer-events: none;
 }
 .art svg,
 .sheet svg,
