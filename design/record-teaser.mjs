@@ -9,11 +9,12 @@
 // browser path if Chrome is somewhere else.
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
+import { wav } from './teaser-sound.mjs';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = join(here, 'teaser');
@@ -105,8 +106,12 @@ try {
     if (tries > 100) throw new Error('The teaser page did not load.');
     await new Promise((r) => setTimeout(r, 100));
   }
-  const { fps, duration } = await run('window.teaser');
+  const { fps, duration, sounds } = await run('window.teaser');
   const frames = fps * duration;
+  // The soundtrack, made from the page's own list of sounds. It sits in the
+  // temp folder beside Chrome's profile and goes when that does.
+  const sound = join(profile, 'teaser.wav');
+  writeFileSync(sound, wav(sounds, duration));
 
   const film = ffmpeg(
     [
@@ -118,6 +123,14 @@ try {
       'png',
       '-i',
       '-',
+      '-i',
+      sound,
+      '-c:a',
+      'aac',
+      '-b:a',
+      '192k',
+      '-af',
+      'pan=stereo|c0=c0|c1=c0',
       '-c:v',
       'libx264',
       '-preset',
