@@ -19,6 +19,8 @@ export type DayView = {
   /** 0 to FULL_MAX. Drops by one each new day, rises by one per serving fed. */
   fullness: number;
   placed: Placed;
+  /** The background in use, drawn behind every screen. */
+  background: string;
   claim: Claim | null;
 };
 
@@ -64,13 +66,13 @@ export type Item = {
 
 export type Placed = {
   clothes: Item | null;
-  sceneryBack: Item | null;
-  sceneryFront: Item | null;
 };
 
 export type Claim = {
   days: { day: number; rank: number | null; count: number }[];
   items: Item[];
+  /** One per #1 day: the background won, or null when it is not drawn yet. */
+  backgrounds: (string | null)[];
 };
 
 export type PetView = {
@@ -80,6 +82,10 @@ export type PetView = {
   slots: number;
   fullness: number;
   placed: Placed;
+  /** Owned background ids, the Meadow first. */
+  backgrounds: string[];
+  /** The background in use. */
+  background: string;
   items: Item[];
   /** Servings left on each owned food, by item id. */
   servings: Record<string, number>;
@@ -89,7 +95,8 @@ export type PetAction =
   | { type: 'pick'; pet: PetId }
   | { type: 'name'; name: string }
   | { type: 'toggle'; itemId: string }
-  | { type: 'feed'; itemId: string };
+  | { type: 'feed'; itemId: string }
+  | { type: 'background'; id: string };
 
 export type PetResult =
   { ok: true; pet: PetView } | { ok: false; reason: string };

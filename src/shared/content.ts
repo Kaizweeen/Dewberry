@@ -1,6 +1,7 @@
 import { days } from './days';
 
-export type Category = 'food' | 'clothes' | 'scenery';
+/** What a day's top drawings become. Scenery is not drawn: see backgrounds.ts. */
+export type Category = 'food' | 'clothes';
 export type DayContent = {
   prompt: string;
   category: Category;

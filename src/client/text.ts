@@ -112,6 +112,13 @@ export function pageSlice<T>(items: T[], page: number): T[] {
   return items.slice(p * PER_PAGE, (p + 1) * PER_PAGE);
 }
 
+/** The claim card's line for a #1 finish: the background won, or that it is still being drawn. */
+export function winLine(background: string | null): string {
+  return background === null
+    ? 'Your new background is still being drawn. It shows up in Scenery when it is ready.'
+    : `You won the ${background} background.`;
+}
+
 /** Why a locked pet cannot be picked yet, from how many pets the streak allows. */
 export function unlockLine(slots: number): string {
   return slots >= 2

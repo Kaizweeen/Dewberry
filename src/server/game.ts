@@ -62,6 +62,7 @@ export async function getDayView(
     petName: pet.name,
     fullness: pet.fullness,
     placed: pet.placed,
+    background: pet.background,
     claim,
   };
 }

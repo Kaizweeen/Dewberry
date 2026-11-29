@@ -1,6 +1,6 @@
 import type { Claim } from '../../shared/types';
 import { DrawingArt } from '../draw/DrawingArt';
-import { claimItemsShown, claimLines } from '../text';
+import { claimItemsShown, claimLines, winLine } from '../text';
 import { useWide } from '../ui';
 
 /** What the player's pet got for the days that closed since they last played. */
@@ -22,6 +22,9 @@ export function ClaimCard(props: { claim: Claim; onDone: () => void }) {
         <div className="t16" style={{ display: 'grid', gap: 2 }}>
           {claimLines(claim.days).map((line) => (
             <p key={line}>{line}</p>
+          ))}
+          {claim.backgrounds.map((name, i) => (
+            <p key={`win${i}`}>{winLine(name)}</p>
           ))}
         </div>
         {shown > 0 && (

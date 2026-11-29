@@ -10,7 +10,7 @@ describe('daily content', () => {
     'day %i is well formed',
     (_n, d) => {
       expect(d.prompt.trim().length).toBeGreaterThan(0);
-      expect(['food', 'clothes', 'scenery']).toContain(d.category);
+      expect(['food', 'clothes']).toContain(d.category);
       expect(Number.isInteger(d.budget)).toBe(true);
       expect(d.budget).toBeGreaterThanOrEqual(700);
       expect(d.budget).toBeLessThanOrEqual(2000);
@@ -30,7 +30,7 @@ describe('daily content', () => {
         { length: 7 },
         (_, i) => DAYS[(start + i) % DAYS.length]?.category
       );
-      for (const c of ['food', 'clothes', 'scenery']) {
+      for (const c of ['food', 'clothes']) {
         expect(window.filter((w) => w === c).length).toBeGreaterThanOrEqual(2);
       }
     }

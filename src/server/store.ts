@@ -38,4 +38,6 @@ export const keys = {
   items: (userId: string) => `items:${userId}`,
   claimed: (userId: string) => `claimed:${userId}`,
   eaten: (userId: string) => `eaten:${userId}`,
+  /** The days a player placed #1, one field per day. Its length is the win count. */
+  wins: (userId: string) => `wins:${userId}`,
 };

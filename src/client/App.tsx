@@ -12,6 +12,7 @@ import { Settings } from './screens/Settings';
 import type { InventoryTab } from './screens/Inventory';
 import { PetPick } from './screens/PetPick';
 import { Result } from './screens/Result';
+import { BACKGROUNDS, MEADOW, backgroundById } from '../shared/backgrounds';
 import { homeStep } from './text';
 import type { HomeStep } from './text';
 import { Stage } from './ui';
@@ -25,6 +26,9 @@ type Screen =
   | 'closed'
   | 'inventory'
   | 'settings';
+
+// The server only names a background the player owns, so any of them may be drawn.
+const ALL_BACKGROUNDS = [MEADOW, ...BACKGROUNDS];
 
 // Where the home page's main button leads, for each step of the day.
 const STEP_SCREEN = {
@@ -90,6 +94,7 @@ export function App() {
         : {
             days: [...kept.days, ...got.days],
             items: [...kept.items, ...got.items],
+            backgrounds: [...kept.backgrounds, ...got.backgrounds],
           }
     );
   };
@@ -194,6 +199,7 @@ export function App() {
   }
   return (
     <Stage
+      background={backgroundById(view.background, ALL_BACKGROUNDS)}
       horizon={
         before === 'pick' ||
         (before === null && (current === 'home' || current === 'result'))
@@ -279,7 +285,13 @@ export function App() {
       case 'inventory':
         // Back reloads the day, so the scene shows what changed. A claim card
         // kept in state survives the reload (keepClaim never erases it).
-        return <Inventory start={invTab} onBack={() => load('home')} />;
+        return (
+          <Inventory
+            start={invTab}
+            onBack={() => load('home')}
+            onBackground={(background) => setView({ ...view, background })}
+          />
+        );
       case 'closed':
         return <Closed view={view} pet={pet} />;
       case 'settings':

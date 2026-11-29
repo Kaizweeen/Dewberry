@@ -1,5 +1,7 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
+import { MEADOW } from '../shared/backgrounds';
+import type { Background } from '../shared/backgrounds';
 import { FULL_MAX } from '../shared/pets';
 import type { PetId } from '../shared/pets';
 import { STARTERS } from '../shared/starter';
@@ -60,11 +62,9 @@ export function Origin(props: { x: number; y: number; children: ReactNode }) {
 /** Where the pet's scene (375 wide, 216 tall) stands on the wide stage: the left half, centered. */
 export const WIDE_SCENE = { x: 12, y: 142 } as const;
 
-// The owner's sky and grass are 96 x 32 art pixels, drawn at 12 times. Beyond
-// the picture, copies are mirrored so their edges meet the picture's own.
+// The background's sky and grass are 96 x 32 art pixels, drawn at 12 times.
+// Beyond the picture, copies are mirrored so their edges meet the picture's own.
 const BACKDROP_W = 1152;
-const SKY_TOP = '#83dbfe';
-const GRASS_BOTTOM = '#95d85f';
 
 function Tiles(props: {
   src: string;
@@ -95,11 +95,13 @@ function Tiles(props: {
   return <>{out}</>;
 }
 
-/** The sky and grass fill the window. The game sits in its stage, scaled to fit and centered. */
+/** The background's sky and grass fill the window. The game sits in its stage, scaled to fit and centered. */
 export function Stage(props: {
   horizon?: 'low' | 'high';
+  background?: Background;
   children: ReactNode;
 }) {
+  const bg = props.background ?? MEADOW;
   const [f, setF] = useState(read);
   useEffect(() => {
     const onResize = () => setF(read());
@@ -127,11 +129,11 @@ export function Stage(props: {
         >
           <div
             className="fill"
-            style={{ top: -4000, height: 4000, background: SKY_TOP }}
+            style={{ top: -4000, height: 4000, background: bg.skyTop }}
           />
           <div className="sky drift">
             <Tiles
-              src="/art/sky.png"
+              src={bg.sky}
               width={BACKDROP_W}
               height={384}
               top={0}
@@ -144,12 +146,12 @@ export function Stage(props: {
             style={{
               top: grass.top + grass.h,
               height: 4000,
-              background: GRASS_BOTTOM,
+              background: bg.grassBottom,
             }}
           />
           <div className="grass">
             <Tiles
-              src="/art/grass.png"
+              src={bg.grass}
               width={grass.w}
               height={grass.h}
               top={grass.top}
@@ -452,24 +454,6 @@ const WEAR = {
   },
 } as const satisfies Record<PetId, Record<string, Spot>>;
 
-/** A placed item's drawing on a paper card. */
-function Card(props: { item: Item; x: number; y: number; size: number }) {
-  const { item } = props;
-  return (
-    <span
-      className="art card framed paper"
-      style={{
-        left: props.x,
-        top: props.y,
-        width: props.size,
-        height: props.size,
-      }}
-    >
-      <ItemArt item={item} label={itemLabel(item)} />
-    </span>
-  );
-}
-
 /** The bush, the shadow, the pet at 12 times its size, and what is placed with it. */
 export function PetScene(props: {
   pet: PetId;
@@ -512,9 +496,6 @@ export function PetScene(props: {
         alt=""
         style={{ left: 75, top: 62, width: 224, height: 80 }}
       />
-      {placed.sceneryBack !== null && (
-        <Card item={placed.sceneryBack} x={24} y={64} size={64} />
-      )}
       <img
         className={`shade ${breath}`}
         src="/art/shadow.png"
@@ -593,9 +574,6 @@ export function PetScene(props: {
         >
           <Icon name="sleep" width={44} height={20} />
         </span>
-      )}
-      {placed.sceneryFront !== null && (
-        <Card item={placed.sceneryFront} x={296} y={72} size={64} />
       )}
       <Ladybug top={144} />
     </>

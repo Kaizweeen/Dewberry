@@ -145,7 +145,10 @@ describe('claimRewards', () => {
   });
 });
 
-/** Two foods, two clothes, and three scenery items owned by u1, who has picked Star. */
+/**
+ * Two foods and two clothes owned by u1, who has picked Star, plus a scenery
+ * item stored before scenery became a background, which is no longer an item.
+ */
 async function seed(store: Store) {
   const made: [string, string][] = [
     ['1:1', 'food'],
@@ -153,8 +156,6 @@ async function seed(store: Store) {
     ['2:1', 'clothes'],
     ['2:2', 'clothes'],
     ['3:1', 'scenery'],
-    ['3:2', 'scenery'],
-    ['3:3', 'scenery'],
   ];
   for (const [id, category] of made) {
     const [day, rank] = id.split(':');
@@ -307,11 +308,9 @@ describe('getPetView', () => {
       unlocked: [],
       slots: 1,
       fullness: 3,
-      placed: {
-        clothes: null,
-        sceneryBack: null,
-        sceneryFront: null,
-      },
+      placed: { clothes: null },
+      backgrounds: ['meadow'],
+      background: 'meadow',
       items: starterItems,
       servings: Object.fromEntries(
         starterItems.filter((i) => i.category === 'food').map((i) => [i.id, 3])
@@ -491,10 +490,8 @@ describe('name', () => {
 describe('toggle', () => {
   const toggle = (store: Store, itemId: string) =>
     update(store, { type: 'toggle', itemId });
-  const placed = async (store: Store) => {
-    const p = (await getPetView(store, 'u1')).placed;
-    return [p.clothes, p.sceneryBack, p.sceneryFront].map((i) => i?.id ?? null);
-  };
+  const placed = async (store: Store) =>
+    (await getPetView(store, 'u1')).placed.clothes?.id ?? null;
 
   it('refuses food, which is eaten and never placed', async () => {
     const store = memoryStore();
@@ -525,25 +522,21 @@ describe('toggle', () => {
     const store = memoryStore();
     await seed(store);
     await toggle(store, '2:1');
-    expect(await placed(store)).toEqual(['2:1', null, null]);
+    expect(await placed(store)).toBe('2:1');
     await toggle(store, '2:2');
-    expect(await placed(store)).toEqual(['2:2', null, null]);
+    expect(await placed(store)).toBe('2:2');
     await toggle(store, '2:2');
-    expect(await placed(store)).toEqual([null, null, null]);
+    expect(await placed(store)).toBeNull();
   });
 
-  it('fills scenery back then front, then replaces back, and removes from either', async () => {
+  it('treats an old scenery item as gone: not listed, not placeable', async () => {
     const store = memoryStore();
     await seed(store);
-    await toggle(store, '3:1');
-    await toggle(store, '3:2');
-    expect(await placed(store)).toEqual([null, '3:1', '3:2']);
-    await toggle(store, '3:3');
-    expect(await placed(store)).toEqual([null, '3:3', '3:2']);
-    await toggle(store, '3:2');
-    expect(await placed(store)).toEqual([null, '3:3', null]);
-    await toggle(store, '3:3');
-    expect(await placed(store)).toEqual([null, null, null]);
+    expect(ids((await getPetView(store, 'u1')).items)).not.toContain('3:1');
+    expect(await toggle(store, '3:1')).toEqual({
+      ok: false,
+      reason: 'That item is not yours.',
+    });
   });
 
   it('does not show a placed item that is no longer owned', async () => {
@@ -551,7 +544,55 @@ describe('toggle', () => {
     await seed(store);
     await toggle(store, '2:1');
     await store.hDel(keys.items('u1'), ['2:1']);
-    expect(await placed(store)).toEqual([null, null, null]);
+    expect(await placed(store)).toBeNull();
+  });
+});
+
+describe('backgrounds', () => {
+  it('counts a #1 finish as a win, once, with no background drawn yet', async () => {
+    const store = await closedDayOfFour();
+    const claim = await claimRewards(store, 'u1');
+    expect(claim?.backgrounds).toEqual([null]);
+    expect(await store.hLen(keys.wins('u1'))).toBe(1);
+    expect(await claimRewards(store, 'u1')).toBeNull();
+    expect(await store.hLen(keys.wins('u1'))).toBe(1);
+  });
+
+  it('gives no win for any other place', async () => {
+    const store = await closedDayOfFour();
+    expect((await claimRewards(store, 'u2'))?.backgrounds).toEqual([]);
+    expect(await store.hLen(keys.wins('u2'))).toBe(0);
+  });
+
+  it('switches to an owned background and refuses one not owned', async () => {
+    const store = memoryStore();
+    expect(
+      await update(store, { type: 'background', id: 'meadow' })
+    ).toMatchObject({ ok: true, pet: { background: 'meadow' } });
+    expect(await update(store, { type: 'background', id: 'sunset' })).toEqual({
+      ok: false,
+      reason: 'That background is not yours.',
+    });
+    expect(await update(store, { type: 'background', id: 7 })).toEqual({
+      ok: false,
+      reason: 'That did not work. Try again.',
+    });
+  });
+
+  it('falls back to the Meadow when the stored one is not owned', async () => {
+    const store = memoryStore();
+    await store.hSet(keys.player('u1'), { background: 'sunset' });
+    expect((await getPetView(store, 'u1')).background).toBe('meadow');
+  });
+
+  it('is in the day view', async () => {
+    const store = await startedStore();
+    const view = await getDayView(store, {
+      day: 1,
+      userId: 'u1',
+      postId: 'post1',
+    });
+    expect(view.background).toBe('meadow');
   });
 });
 

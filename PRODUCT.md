@@ -10,7 +10,7 @@ Redditors who meet the day's post in a subreddit feed and play inside the post, 
 
 ## Product Purpose
 
-A daily drawing game for redditors. Draw the day's prompt freehand in about two minutes, in any colors, with one line meter that runs out, give five hearts to other players' drawings, and the day's top three drawings become food, clothes, and scenery for players' pets. (Confirmed by the owner on 2026-11-16. The owner changed drawing from an 8x8 pixel grid to freehand lines the same day, then chose free colors with one shared line meter.)
+A daily drawing game for redditors. Draw the day's prompt freehand in about two minutes, in any colors, with one line meter that runs out, give five hearts to other players' drawings, and the day's top three drawings become food and clothes for players' pets. The player who places #1 also wins one of the owner's pixel-art backgrounds. (Confirmed by the owner on 2026-11-16, with scenery changed to a #1 background on 2026-11-29. The owner changed drawing from an 8x8 pixel grid to freehand lines the same day, then chose free colors with one shared line meter.)
 
 Success is a player coming back tomorrow: to see how their drawing placed, to collect what their pet earned, and to draw again.
 
@@ -44,6 +44,7 @@ The rewards are made by the players. Each day's winning drawings become the item
 - The pet's home is the landing page of every open day (owner's choice, 2026-11-17): the pet, its fullness, today's prompt, one main button that follows the day, and Feed and Inventory.
 - The game is called Dewberry (chosen by the owner on 2026-11-16).
 - Decided by the owner on 2026-11-16: the four dot groups on the inventory panel are the tabs Food, Clothes, Scenery, Pets. Everyone who drew on a day collects that day's winning drawing, and the top 25 percent also collect second and third place.
+- Scenery as a background, decided by the owner on 2026-11-29 and tried in the local test copy only: scenery is no longer a prompt category (prompts are food or clothes), and old scenery drawings no longer show. Placing #1 in a day is a win. A player owns the Meadow plus one of the owner's backgrounds per win, in the owner's order, and picks one in the Scenery tab; it replaces the sky and grass behind every screen except the title menu. No backgrounds are drawn yet, so a win says the background is still being drawn, and it is owned as soon as the art is added. Each background is a sky and a grass picture, 96 x 32 art pixels each like Sky.png and Grass.png, in a Drive folder `Backgrounds/<Name>/`.
 
 ## Brand Commitments
 
