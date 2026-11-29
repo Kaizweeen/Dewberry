@@ -32,6 +32,7 @@ export function Home(props: {
   view: DayView;
   pet: PetId;
   onStep: (step: HomeStep) => void;
+  onHome: () => void;
   onFeed: () => void;
   onInventory: () => void;
   onPetChanged: (pet: PetView) => void;
@@ -155,8 +156,16 @@ export function Home(props: {
           </>
         )}
       </Origin>
+      <button
+        className="artbtn"
+        style={{ left: 12, top: 12, width: 44, height: 44 }}
+        aria-label="Home"
+        onClick={props.onHome}
+      >
+        <img src="/art/home-btn.png" alt="" />
+      </button>
       {error !== null && (
-        <div className="px" style={{ left: 12, top: 12, width: 227 }}>
+        <div className="px" style={{ left: 64, top: 12, width: 200 }}>
           <p className="t12" style={{ padding: '8px 12px' }} role="alert">
             {error}
           </p>

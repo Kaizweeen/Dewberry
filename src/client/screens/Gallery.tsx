@@ -32,6 +32,7 @@ const messageOf = (err: unknown): string =>
 export function Gallery(props: {
   view: DayView;
   onDone: (heartsLeft: number) => void;
+  onHome: (heartsLeft: number) => void;
   onClosed: () => void;
 }) {
   const L = useWide() ? DESKTOP : PHONE;
@@ -108,7 +109,7 @@ export function Gallery(props: {
         className="artbtn"
         style={{ ...L.home, width: 44, height: 44 }}
         aria-label="Home"
-        onClick={() => props.onDone(heartsLeft)}
+        onClick={() => props.onHome(heartsLeft)}
       >
         <img src="/art/home-btn.png" alt="" />
       </button>

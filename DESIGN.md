@@ -161,6 +161,7 @@ The game is designed once, on a stage of 375 x 596. That is the measured size of
 - The day tab sits at the top right, 12px from both edges.
 - The grass horizon is high on the Home and Result screens, where the pet stands, and low on the others.
 - The main menu is the landing page of every open day (owner's art and request, 2026-11-18). It is the only screen that fills the viewport instead of the stage, so it is the only screen laid out for a wide desktop window. Every other screen still sits in the 375 x 596 stage, centered.
+- The owner's house button sits at the top left of the pet's page, Draw, Gallery, and Result, and always goes back to the title menu (the owner asked for this on 2026-11-29). Inventory's Back still returns to the pet's page.
 - Home is the pet's page, one tap from the menu. The pet's scene fills the top 216px, and one plate below it holds the prompt, one line about the day, the cream button, the two grey buttons (Feed and Inventory), and the streak.
 - The drawing sheet is 256 x 256 and is never scaled by a fraction on the Draw screen.
 - The inline view in the feed is fluid, because its size is not known. It shows the pet, the name, and one Play button.
