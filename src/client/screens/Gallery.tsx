@@ -14,7 +14,7 @@ const PHONE = {
   home: { left: 12, top: 12 },
   bar: { left: 64, top: 12, width: 299 },
   text: { left: 12, top: 406, width: 351 },
-  buttons: { left: 12, top: 476, width: 351 },
+  buttons: { left: 12, top: 524, width: 351 },
 } as const;
 const DESKTOP = {
   k: 14,
@@ -93,7 +93,7 @@ export function Gallery(props: {
     }
   };
 
-  let text = 'Tap a drawing you like. A heart cannot be taken back.';
+  let text = `Other players drew ${props.view.prompt} too. Tap the best ones to give them a heart. Most hearts wins.`;
   if (heartsLeft <= 0) {
     text = 'You gave all your hearts. Come back tomorrow for results.';
   }
@@ -148,8 +148,8 @@ export function Gallery(props: {
           </button>
         );
       })}
-      <div className="px" style={L.text}>
-        <p className="t16" style={{ padding: '8px 12px' }} aria-live="polite">
+      <div className="px cue" style={L.text}>
+        <p className="t16" style={{ padding: '6px 12px' }} aria-live="polite">
           {text}
         </p>
       </div>

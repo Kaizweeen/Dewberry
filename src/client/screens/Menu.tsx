@@ -16,7 +16,7 @@ export type MenuButton = {
  * The owner's menu: the sky, the land, the logo, and a column of drawn buttons
  * under it. It fills the viewport instead of sitting in the stage, so a wide
  * desktop window shows the composition as drawn and a phone restacks the same
- * pieces. The game's menu has DRAW and UR PET with the player's pet beside
+ * pieces. The game's menu has DRAW and PETS with the player's pet beside
  * them. The feed's splash has one PLAY button and no pet.
  */
 export function Menu(props: {

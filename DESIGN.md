@@ -108,7 +108,7 @@ A flat sky and neutral grey plates carry the interface. Warm waffle colors mark 
 
 ### Primary
 
-- **Waffle Cream** (`cream`): the fill of the primary button and of the day tab. One primary button per screen.
+- **Waffle Cream** (`cream`): the fill of the primary button, the day tab, and the instruction plate. One primary button per screen.
 - **Toasted Brown** (`toast`): text on cream, and the focus ring on cream controls.
 - **Caramel** (`caramel`, `caramel-hi`, `caramel-lo`): the light and dark edges of cream controls, and the pockets of the waffle panel that hold drawings.
 
@@ -218,9 +218,13 @@ The basic container. A grey fill with a 4px toned edge and stepped corners. Plat
 
 A small cream plate at the top right with the day number. It is a label, not a control.
 
+### Instruction plate
+
+A cream plate with toast text (the `cue` class) that says what to do on this screen. Draw has "Draw a crown" at the top, in 24px when it fits in 13 letters and 16px when it does not. Gallery has "Other players drew a crown too. Tap the best ones to give them a heart. Most hearts wins." under the panel. Added on 2026-11-29 after a first playtest: the player missed the grey prompt, drew the pet instead, and needed the gallery explained. It is a label, not a control, so the One Cream Button Rule still holds.
+
 ### Drawing sheet
 
-A 256 x 256 sheet of paper inside a plate. Crosshair cursor, no touch scrolling. Only the primary pointer draws.
+A 256 x 256 sheet of paper inside a plate. Crosshair cursor, no touch scrolling. Only the primary pointer draws. While the sheet is blank it shows "Draw a crown here" in Edge Grey, centered, and the words go away at the first line.
 
 ### Line meter
 
@@ -242,11 +246,11 @@ Each pet is drawn from one strip of 14 frames (`public/art/<pet>-fed.png`), whic
 
 ### Main menu
 
-The first screen of an open day, and the one screen that is not on the stage. It fills the viewport with the owner's menu art: the sky, the land with its river, the hand-drawn Dewberry logo, and two drawn buttons, DRAW and UR PET. It has no type of its own. The logo and the buttons carry their names for screen readers.
+The first screen of an open day, and the one screen that is not on the stage. It fills the viewport with the owner's menu art: the sky, the land with its river, the hand-drawn Dewberry logo, and two drawn buttons, DRAW and PETS. It has no type of its own. The logo and the buttons carry their names for screen readers.
 
 - **Scale:** the art was drawn on a canvas of 148 x 98. Whole-number scales are picked from the viewport (`menuUnits`): the backdrop covers the window, and the logo and buttons take the largest scale that fits, never larger than the backdrop's. On a desktop window that is the owner's composition as drawn. On a phone the logo shrinks to fit the width and the buttons stay at least 44 pixels tall.
-- **Buttons:** DRAW leads to the day's step (the drawing, then hearts, then the result). UR PET leads to the pet's home.
-- **Life:** the sky drifts, the logo floats one unit up and down, the buttons step in, and the player's own pet stands on the grass beside UR PET.
+- **Buttons:** DRAW leads to the day's step (the drawing, then hearts, then the result). PETS leads to the pet's home.
+- **Life:** the sky drifts, the logo floats one unit up and down, the buttons step in, and the player's own pet stands on the grass beside PETS.
 
 The menu art in `public/art/menu-*.png` is the owner's pixel art recovered pixel for pixel from larger exports, not redrawn.
 

@@ -184,8 +184,8 @@ export function App() {
             onClick: () => setScreen(STEP_SCREEN[homeStep(view)]),
           },
           {
-            art: '/art/menu-pet.png',
-            label: 'Your pet',
+            art: '/art/menu-pets.png',
+            label: 'Pets',
             onClick: () => setScreen('home'),
           },
         ]}
