@@ -1,0 +1,558 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Dewberry teaser</title>
+    <!--
+      Development only. Not part of the game build.
+
+      The teaser film, drawn on one canvas from the owner's art. seek(seconds)
+      draws any moment, so design/record-teaser.mjs can ask for every frame.
+        /design/teaser.html         plays in a loop
+        /design/teaser.html?t=7.5   holds one moment
+      The crown and the berry are drawn for the teaser. They are not players' entries.
+    -->
+    <style>
+      @font-face {
+        font-family: 'Silkscreen';
+        src: url('/node_modules/@fontsource/silkscreen/files/silkscreen-latin-400-normal.woff2')
+          format('woff2');
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #000;
+        overflow: hidden;
+      }
+      canvas {
+        position: absolute;
+        inset: 0;
+        margin: auto;
+        width: min(100vw, 177.78vh);
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="film" width="1920" height="1080"></canvas>
+    <script type="module">
+      const W = 1920;
+      const H = 1080;
+      const FPS = 30;
+      const DURATION = 18;
+      // Screen pixels per art pixel of the backdrop: what the real menu shows at
+      // 1920 x 1080 (see menuUnits). Everything else is drawn at U or 2U.
+      const U = 13;
+      // Seconds per hard step. Pixel art never glides (DESIGN.md, the Hard Step Rule).
+      const STEP = 0.07;
+      const C = {
+        plate: '#f1f1f1',
+        line: '#838383',
+        lineHi: '#c3c3c3',
+        ink: '#565656',
+        cream: '#ffe59a',
+        caramelHi: '#f1c67b',
+        caramelLo: '#c8873d',
+        toast: '#6b4420',
+        heart: '#ff5e55',
+        paper: '#fbf7ec',
+        track: '#cfcfcf',
+      };
+
+      const g = document.getElementById('film').getContext('2d');
+      const art = {};
+      const load = (name) =>
+        new Promise((ok, no) => {
+          const im = new Image();
+          im.onload = () => ok((art[name] = im));
+          im.onerror = () => no(new Error(`missing art: ${name}`));
+          im.src = `/art/${name}.png`;
+        });
+
+      // ---------- Timing ----------
+
+      /** Where something on screen from a to b sits: it steps up into place, then
+          steps down and out. Pixels below its place, or null while hidden. */
+      function shown(t, a, b = Infinity) {
+        if (t < a || t >= b + 3 * STEP) return null;
+        if (t >= b) return (Math.floor((t - b) / STEP) + 1) * U;
+        return Math.max(0, 3 - Math.floor((t - a) / STEP)) * U;
+      }
+      /** A heart landing: small, too big, then its size. null before it lands. */
+      function pop(t, a) {
+        if (t < a) return null;
+        return [0.4, 0.9, 1.4, 1.2, 1][
+          Math.min(4, Math.floor((t - a) / 0.064))
+        ];
+      }
+      const clamp = (n) => Math.max(0, Math.min(1, n));
+
+      // ---------- Pixel art ----------
+
+      function px(im, x, y, scale, sx = 0, sw = im.width, w = sw * scale) {
+        g.imageSmoothingEnabled = false;
+        g.drawImage(
+          im,
+          sx,
+          0,
+          sw,
+          im.height,
+          Math.round(x),
+          Math.round(y),
+          w,
+          im.height * scale
+        );
+      }
+
+      // Each pet is a strip of 14 frames at 2 strip pixels per art pixel. Frame 12
+      // is the blink, frame 13 is the pet at rest (see .sprite in index.css).
+      const PETS = {
+        star: { w: 9, h: 9, shadow: 10 },
+        slime: { w: 11, h: 7, shadow: 12 },
+        angel: { w: 10, h: 9, shadow: 12 },
+      };
+      const blink = (t) => {
+        const at = (t % 5.2) / 5.2;
+        const shut =
+          (at >= 0.46 && at < 0.49) ||
+          (at >= 0.88 && at < 0.91) ||
+          (at >= 0.94 && at < 0.97);
+        return shut ? 12 : 13;
+      };
+      const breath = (t) => t % 2.6 >= 1.3;
+
+      /** A pet with its shadow, feet at `feet`, at `s` pixels per art pixel.
+          Returns the top of its head, so clothes can sit on it. */
+      function pet(name, cx, feet, s, frame, up) {
+        const p = PETS[name];
+        const ss = (p.shadow * s) / 13;
+        const sw = 10 * ss * (up ? 0.9 : 1);
+        // As in PetScene: the feet stand one pet pixel into the shadow.
+        px(art.shadow, cx - sw / 2, feet - s, ss, 0, 10, sw);
+        const top = feet - p.h * s - (up ? Math.round(s / 2) : 0);
+        px(
+          art[`${name}-fed`],
+          cx - (p.w * s) / 2,
+          top,
+          s / 2,
+          frame * p.w * 2,
+          p.w * 2
+        );
+        return top;
+      }
+
+      const HEART = [
+        '.##.##.',
+        '#######',
+        '#######',
+        '.#####.',
+        '..###..',
+        '...#...',
+      ];
+      const HEART_EMPTY = [
+        '.##.##.',
+        '#..#..#',
+        '#.....#',
+        '.#...#.',
+        '..#.#..',
+        '...#...',
+      ];
+      function icon(rows, x, y, u, color) {
+        g.fillStyle = color;
+        rows.forEach((row, j) =>
+          [...row].forEach((ch, i) => {
+            if (ch === '#')
+              g.fillRect(
+                Math.round(x + i * u),
+                Math.round(y + j * u),
+                Math.ceil(u),
+                Math.ceil(u)
+              );
+          })
+        );
+      }
+      /** A heart 7 x 6 units, centered, at `scale` times its size. */
+      function heart(rows, cx, cy, scale, color, outline = false) {
+        const u = U * scale;
+        const x = cx - 3.5 * u;
+        const y = cy - 3 * u;
+        if (outline)
+          for (const dx of [-u, 0, u])
+            for (const dy of [-u, 0, u])
+              icon(rows, x + dx, y + dy, u, '#ffffff');
+        icon(rows, x, y, u, color);
+      }
+
+      // ---------- Plates and type ----------
+
+      function poly(points) {
+        g.beginPath();
+        points.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+        g.closePath();
+      }
+      /** A plate with stepped corners (.px in index.css). cue is the cream plate. */
+      function plate(x, y, w, h, cue = false) {
+        const u = U;
+        g.save();
+        g.translate(x, y);
+        g.save();
+        poly([
+          [2 * u, 0],
+          [w - 2 * u, 0],
+          [w - 2 * u, u],
+          [w - u, u],
+          [w - u, 2 * u],
+          [w, 2 * u],
+          [w, h - 2 * u],
+          [w - u, h - 2 * u],
+          [w - u, h - u],
+          [w - 2 * u, h - u],
+          [w - 2 * u, h],
+          [2 * u, h],
+          [2 * u, h - u],
+          [u, h - u],
+          [u, h - 2 * u],
+          [0, h - 2 * u],
+          [0, 2 * u],
+          [u, 2 * u],
+          [u, u],
+          [2 * u, u],
+        ]);
+        g.clip();
+        g.fillStyle = cue ? C.caramelLo : C.line;
+        g.fillRect(0, 0, w, h);
+        g.fillStyle = cue ? C.caramelHi : C.lineHi;
+        g.fillRect(0, 0, w - u, h - u);
+        g.restore();
+        g.translate(u, u);
+        const iw = w - 2 * u;
+        const ih = h - 2 * u;
+        poly([
+          [u, 0],
+          [iw - u, 0],
+          [iw - u, u],
+          [iw, u],
+          [iw, ih - u],
+          [iw - u, ih - u],
+          [iw - u, ih],
+          [u, ih],
+          [u, ih - u],
+          [0, ih - u],
+          [0, u],
+          [u, u],
+        ]);
+        g.fillStyle = cue ? C.cream : C.plate;
+        g.fill();
+        g.restore();
+      }
+      /** Capitals in Silkscreen. Whole-pixel positions keep the pixel type crisp. */
+      function type(str, x, baseline, size, color, center = false) {
+        g.font = `${size}px Silkscreen`;
+        g.fillStyle = color;
+        g.textBaseline = 'alphabetic';
+        const left = center ? x - g.measureText(str).width / 2 : x;
+        g.fillText(str, Math.round(left), Math.round(baseline));
+      }
+      /** The cream plate along the bottom that says what is happening. */
+      function caption(rows, t, a, b) {
+        const dy = shown(t, a, b);
+        if (dy === null) return;
+        g.font = '64px Silkscreen';
+        const wide = Math.max(...rows.map((r) => g.measureText(r).width));
+        const w = Math.ceil((wide + 8 * U) / (2 * U)) * 2 * U;
+        const h = (rows.length * 6 + 3) * U;
+        const y = H - 3 * U - h + dy;
+        plate((W - w) / 2, y, w, h, true);
+        rows.forEach((r, i) =>
+          type(r, W / 2, y + (4.5 + 6 * i) * U + 20, 64, C.toast, true)
+        );
+      }
+
+      // ---------- Drawings: the one smooth thing ----------
+
+      const ring = (cx, cy, r, n = 14) =>
+        Array.from({ length: n + 1 }, (_, i) => {
+          const a = (i / n) * Math.PI * 2;
+          return [cx + Math.cos(a) * r, cy + Math.sin(a) * r];
+        }).flat();
+      /** A line on the 256 sheet, with the small wobble of a hand. */
+      function line(c, flat, seed = 0) {
+        const p = [];
+        for (let i = 0; i + 3 < flat.length; i += 2) {
+          const [x0, y0, x1, y1] = flat.slice(i, i + 4);
+          const n = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0) / 14));
+          for (let k = i === 0 ? 0 : 1; k <= n; k++) {
+            const j = p.length + seed;
+            p.push([
+              x0 + ((x1 - x0) * k) / n + 1.5 * Math.sin(j * 2.1),
+              y0 + ((y1 - y0) * k) / n + 1.5 * Math.cos(j * 1.3),
+            ]);
+          }
+        }
+        let len = 0;
+        for (let i = 1; i < p.length; i++)
+          len += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]);
+        return { c, p, len };
+      }
+      const CROWN = [
+        line(
+          '#f2a81d',
+          [
+            48, 180, 38, 92, 86, 140, 128, 62, 170, 140, 218, 92, 208, 180, 48,
+            180,
+          ]
+        ),
+        line('#f2a81d', [54, 206, 204, 206], 3),
+        line('#c8403c', ring(128, 150, 11), 5),
+        line('#5b9bd5', ring(38, 76, 7, 8), 7),
+        line('#5b9bd5', ring(128, 46, 7, 8), 9),
+        line('#5b9bd5', ring(218, 76, 7, 8), 11),
+      ];
+      const BERRY = [
+        line('#7b4fa3', ring(128, 152, 62), 2),
+        line('#5a3a22', [128, 92, 138, 50], 4),
+        line('#3f8f4f', [138, 58, 184, 40, 152, 82, 138, 58], 6),
+      ];
+      /** Lines in a square of `size` at x, y. `part` (0 to 1) is how much of the
+          whole length is drawn so far, in the order it was drawn. */
+      function lines(strokes, x, y, size, part = 1) {
+        let left = part * strokes.reduce((n, s) => n + s.len, 0);
+        g.save();
+        g.translate(x, y);
+        g.scale(size / 256, size / 256);
+        g.lineWidth = 8;
+        g.lineCap = g.lineJoin = 'round';
+        for (const s of strokes) {
+          if (left <= 0) break;
+          g.strokeStyle = s.c;
+          g.beginPath();
+          g.moveTo(s.p[0][0], s.p[0][1]);
+          let run = left;
+          for (let i = 1; i < s.p.length && run > 0; i++) {
+            const [ax, ay] = s.p[i - 1];
+            const [bx, by] = s.p[i];
+            const d = Math.hypot(bx - ax, by - ay);
+            const f = Math.min(1, run / d);
+            g.lineTo(ax + (bx - ax) * f, ay + (by - ay) * f);
+            run -= d;
+          }
+          g.stroke();
+          left -= s.len;
+        }
+        g.restore();
+      }
+
+      // ---------- The film ----------
+
+      const LOGO_X = (W - 116 * U) / 2;
+      // The easel is 32 x 32 art pixels at 2U. Its drawing sits where Result.tsx puts it.
+      const EASEL = { x: 18 * U, y: 4 * U };
+      const SHEET = { x: EASEL.x + 177, y: EASEL.y + 187, size: 478 };
+      // The column of plates beside the easel.
+      const COL = { x: 92 * U, w: 45 * U };
+      const FEET = 47 * U;
+
+      function logo(t, a, b, y) {
+        const dy = shown(t, a, b);
+        if (dy === null) return;
+        px(
+          art['menu-logo'],
+          LOGO_X,
+          y + dy - ((t - a) % 4.4 >= 2.2 ? U : 0),
+          U
+        );
+      }
+
+      function frame(t) {
+        // The meadow: the sky drifts one of its pixels at a time, the land steps up.
+        g.fillStyle = '#53daff';
+        g.fillRect(0, 0, W, H);
+        px(
+          art['menu-sky'],
+          (W - 149 * 14) / 2 + (Math.floor(t / 2) - 4) * 14,
+          0,
+          14
+        );
+        const rise = Math.max(0, 8 - Math.floor((t - 0.2) / STEP)) * 7 * U;
+        px(art['menu-land'], (W - 148 * U) / 2, H - 58 * U + rise, U);
+
+        // 0 to 3: the name.
+        logo(t, 0.9, 3, 10 * U);
+
+        // 3 to 10: the easel. A crown draws itself while the line meter drains.
+        let dy = shown(t, 3.1, 10);
+        if (dy !== null) {
+          const part = clamp((t - 3.8) / 2.7);
+          px(art.easel, EASEL.x, EASEL.y + dy, 2 * U);
+          lines(CROWN, SHEET.x, SHEET.y + dy, SHEET.size, part);
+          // 9: one heart is given, and its badge lands on the drawing's corner.
+          const badge = pop(t, 9);
+          if (badge !== null)
+            heart(
+              HEART,
+              SHEET.x + SHEET.size - U,
+              SHEET.y + U + dy,
+              badge,
+              C.heart,
+              true
+            );
+
+          dy = shown(t, 3.3, 7);
+          if (dy !== null) {
+            const y = 14 * U + dy;
+            plate(COL.x, y, COL.w, 13 * U);
+            type("TODAY'S PROMPT", COL.x + COL.w / 2, y + 58, 32, C.ink, true);
+            type('A CROWN', COL.x + COL.w / 2, y + 135, 64, C.ink, true);
+          }
+          dy = shown(t, 3.4, 7);
+          if (dy !== null) {
+            const y = 29 * U + dy;
+            plate(COL.x, y, COL.w, 10 * U);
+            type('LINE', COL.x + 3 * U, y + 55, 32, C.ink);
+            g.fillStyle = C.track;
+            g.fillRect(COL.x + 3 * U, y + 72, 39 * U, 2 * U);
+            g.fillStyle = C.ink;
+            g.fillRect(
+              COL.x + 3 * U,
+              y + 72,
+              Math.round(39 * (1 - 0.86 * part)) * U,
+              2 * U
+            );
+          }
+          // 7 to 10: five hearts, red while they are left to give.
+          dy = shown(t, 7.25, 10);
+          if (dy !== null) {
+            const y = 21 * U + dy;
+            plate(COL.x, y, COL.w, 12 * U);
+            for (let i = 0; i < 5; i++) {
+              const size = pop(t, 7.5 + 0.2 * i);
+              if (size === null) continue;
+              const spent = i === 4 && t >= 9;
+              heart(
+                spent ? HEART_EMPTY : HEART,
+                COL.x + (6.5 + 8 * i) * U,
+                y + 6 * U,
+                size,
+                spent ? C.line : C.heart
+              );
+            }
+          }
+        }
+
+        // 10 to 14: the pets. The crown is worn, and a drawn berry is eaten.
+        const eat = 12.25;
+        [
+          ['star', 480, 10.2, 1.4, 0],
+          ['slime', 960, 10.32, 2.3, 0.9],
+          ['angel', 1440, 10.44, 0, 1.7],
+        ].forEach(([name, cx, a, look, lung]) => {
+          const off = shown(t, a, 14);
+          if (off === null) return;
+          let f = blink(t - 10 + look);
+          if (name === 'angel') {
+            // Mouth open while the food comes (frame 3), then the rest of the eating strip.
+            if (t >= 11.8 && t < eat) f = 3;
+            else if (t >= eat)
+              f = Math.min(13, 4 + Math.floor((t - eat) / 0.13));
+            if (f === 13) f = blink(t - 10 + look);
+          }
+          const top = pet(name, cx, FEET + off, 2 * U, f, breath(t + lung));
+          if (name === 'slime' && t >= 10.9) {
+            const drop = Math.max(0, 6 - Math.floor((t - 10.9) / 0.06)) * U;
+            lines(CROWN, cx - 130, top + U - 213 - drop, 260);
+          }
+          if (name === 'angel' && t >= 11.6 && t < eat) {
+            // The berry on its paper, stepping down to the open mouth.
+            const y = Math.min(
+              top + 101,
+              top - 9 * U + Math.floor((t - 11.6) / STEP) * 2 * U
+            );
+            g.fillStyle = C.line;
+            g.fillRect(cx - 45, y - 6, 90, 90);
+            g.fillStyle = C.paper;
+            g.fillRect(cx - 39, y, 78, 78);
+            lines(BERRY, cx - 39, y, 78);
+          }
+        });
+        caption(["DRAW TODAY'S PROMPT"], t, 3.3, 7);
+        caption(['GIVE FIVE HEARTS'], t, 7.25, 10);
+        caption(
+          ['THE BEST DRAWINGS BECOME', 'FOOD AND CLOTHES FOR YOUR PET'],
+          t,
+          10.3,
+          14
+        );
+
+        // 14 to 18: the title, with the three pets under it.
+        logo(t, 14.25, Infinity, 5 * U);
+        [
+          ['star', 760, 14.5, 3.2, 0],
+          ['slime', 960, 14.6, 1.1, 0.9],
+          ['angel', 1160, 14.7, 4.4, 1.7],
+        ].forEach(([name, cx, a, look, lung]) => {
+          const off = shown(t, a);
+          if (off === null) return;
+          const top = pet(
+            name,
+            cx,
+            50 * U + off,
+            U,
+            blink(t + look),
+            breath(t + lung)
+          );
+          if (name === 'slime') lines(CROWN, cx - 65, top + 6 - 107, 130);
+        });
+        caption(['A NEW DRAWING EVERY DAY, ON REDDIT'], t, 14.6);
+      }
+
+      // What is heard, and when: [seconds, sound, detail]. The recorder makes the
+      // soundtrack from this list (design/teaser-sound.mjs). The times are the
+      // ones in frame() above: change them together.
+      const SOUNDS = [
+        [0.2, 'rise'],
+        [0.9, 'title'],
+        [3.1, 'step'],
+        [3.8, 'draw', 2.7],
+        [7.25, 'step'],
+        ...[0, 1, 2, 3, 4].map((i) => [7.5 + 0.2 * i, 'heart', i]),
+        [9, 'give'],
+        [10.2, 'pet', 0],
+        [10.32, 'pet', 1],
+        [10.44, 'pet', 2],
+        [10.9, 'drop'],
+        [12.25, 'eat'],
+        [14.25, 'title'],
+        [14.5, 'pet', 0],
+        [14.6, 'pet', 1],
+        [14.7, 'pet', 2],
+      ];
+
+      window.teaser = { fps: FPS, duration: DURATION, sounds: SOUNDS };
+      window.seek = frame;
+      window.teaserReady = Promise.all([
+        ...[
+          'menu-sky',
+          'menu-land',
+          'menu-logo',
+          'easel',
+          'shadow',
+          'star-fed',
+          'slime-fed',
+          'angel-fed',
+        ].map(load),
+        document.fonts.load('64px Silkscreen'),
+      ]).then(() => {
+        const q = new URLSearchParams(location.search);
+        if (q.has('record')) return;
+        if (q.has('t')) return frame(Number(q.get('t')));
+        const t0 = performance.now();
+        const tick = (now) => {
+          // One second of rest on the last picture, then again.
+          frame(((now - t0) / 1000) % (DURATION + 1));
+          requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      });
+    </script>
+  </body>
+</html>
