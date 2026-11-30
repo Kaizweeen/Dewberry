@@ -51,7 +51,6 @@ export async function getDayView(
     todayPostId: todayPostId ?? null,
     prompt: content.prompt,
     category: content.category,
-    budget: content.budget,
     entryCount,
     myEntry: myEntry ?? null,
     myHearts: myHearts ?? 0,
@@ -80,7 +79,7 @@ export async function submitEntry(
   if (a.day !== (await currentDay(store))) {
     return { ok: false, error: 'closed', reason: 'This day has ended.' };
   }
-  const check = validateEntry(a.entry, contentForDay(a.day).budget);
+  const check = validateEntry(a.entry);
   if (!check.ok) return { ok: false, error: 'invalid', reason: check.reason };
   // validateEntry already guarantees a string; this narrows the type without a cast.
   if (typeof a.entry !== 'string') {

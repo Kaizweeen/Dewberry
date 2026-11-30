@@ -361,33 +361,6 @@ img.starter {
   background: none;
   cursor: pointer;
 }
-/* The one line meter */
-.meter {
-  display: block;
-  height: calc(2 * var(--u));
-  background: #cfcfcf;
-}
-.meter b {
-  display: block;
-  height: 100%;
-  width: var(--left, 100%);
-  background: var(--c);
-}
-.meter.big {
-  height: calc(3 * var(--u));
-}
-.meter.big b {
-  background: var(--ink);
-}
-.meter.pulse {
-  animation: meter-pulse 360ms steps(2, end) 2;
-}
-@keyframes meter-pulse {
-  50% {
-    background: var(--heart);
-  }
-}
-
 /* Color picker: a square for light and strength, a strip for hue */
 .sv {
   position: relative;

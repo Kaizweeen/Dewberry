@@ -1,13 +1,13 @@
 # Dewberry: design spec
 
 Date: 2026-11-16
-Status: approved 2026-11-16, then revised the same day at the owner's request (freehand lines in any color with one shared line meter replace the 8x8 pixel grid, see section 4). The owner approved the revision the same day, and confirmed the reward rules (section 7) and the inventory tabs (section 6). On 2026-11-17 the owner asked for feeding and a home page, and approved the design in sections 3 and 6: food is a reward that gets used up, and the pet's home is the landing page.
+Status: approved 2026-11-16, then revised the same day at the owner's request (freehand lines in any color with one shared line meter replace the 8x8 pixel grid, see section 4). The owner approved the revision the same day, and confirmed the reward rules (section 7) and the inventory tabs (section 6). On 2026-11-17 the owner asked for feeding and a home page, and approved the design in sections 3 and 6: food is a reward that gets used up, and the pet's home is the landing page. On 2026-11-30 the owner removed the line meter: players draw as much as they like (section 4).
 Target: Reddit's Game of the Day Hackathon (Nov 11 to Dec 8, 2026), built on Devvit Web
 Visual reference (read-only, owned by the project owner): https://www.figma.com/design/U5b3iV8Gsk5qgOEUDZAegB/Untitled?node-id=0-1
 
 ## 1. What it is
 
-A daily drawing game for Reddit with a pet. Every day all players get the same prompt and the same line meter. Each player draws one freehand picture in any colors they like until the meter runs out, then spends five hearts on other players' drawings.
+A daily drawing game for Reddit with a pet. Every day all players get the same prompt. Each player draws one freehand picture in any colors they like, with as much line as they like, then spends five hearts on other players' drawings.
 
 Each player keeps a pixel pet that lives in a sky and grass scene. Every prompt asks for something the pet can use (a food, something to wear, or a scenery object). The best drawings of the day become real items that players collect and place with their pets. The community makes the pet's world.
 
@@ -43,17 +43,19 @@ Screens, in order:
 
 1. **Pet pick (first visit only).** The three pets side by side in the scene. One tap chooses, and the player lands on Home. No other setup.
 2. **Home.** The landing page of every open day, whether or not the player has drawn yet. The player's pet in its scene with its nameplate, the edit button, and its fullness as three dewberries. Below it: today's prompt, one line about where the player's day stands, one main button, two grey buttons (Feed and Inventory), the streak, and the number of drawings so far. The main button follows the day: "Draw today" before submitting, "Give hearts" while hearts are left, then "Your drawing". If the player has unclaimed rewards, a single claim card shows first (section 7).
-3. **Draw.** The paper, the line meter, the color picker, undo, erase, and Submit. Nothing else.
+3. **Draw.** The paper, the color picker, undo, erase, and Submit. Nothing else.
 4. **Gallery.** Shown only after the player has submitted. Other players' drawings in pages of 12, with a heart button on each and a counter of hearts left.
 5. **Result card.** The player's drawing, their streak, the pet, hearts received so far, and when results come. A home button leads back to Home, and one more button opens the post's comments.
 
 The inventory (section 6) is reached from Home: Feed opens it on the Food tab, and Inventory or a tap on the pet opens it on the Clothes tab. It is never reachable from Draw.
 
-Onboarding is contextual. There is no tutorial screen. On a player's first day, a single hint under the paper reads "Pick a color, then draw. The line runs out." It disappears after the first line.
+Onboarding is contextual. There is no tutorial screen. While the paper is blank it reads "Draw a crown here" (with the day's prompt). The words go away at the first line.
 
 ## 4. Drawing
 
 Revised twice on 2026-11-16 at the owner's request. Freehand lines replace the earlier 8x8 pixel grid: "I want it to be freehand but they have limited lines (like a line meter that runs out, then erase to regain the meter)", with "smooth lines, not pixels". The second revision replaced a meter per color with the owner's final choice: "I just want them to be able to choose their colors. Keep the line meter one for all", using a full color picker.
+
+Revised again on 2026-11-30: the owner asked to "make the drawing lines uncapped" and chose to remove the line meter. There is no daily limit on how much a player draws.
 
 ### The paper
 
@@ -61,7 +63,7 @@ A square sheet, 256 by 256 units. Players draw smooth freehand lines on it with 
 
 ### The kit
 
-One line meter per day, shared by every color: the total length of line a player can draw, measured in paper units. A meter of 256 is one full width of the paper. The meter's size changes every day, for example 1,400 one day and 900 the next. The meter is what makes the day's drawing a puzzle and keeps entries comparable.
+One sheet of paper and any colors. There is no line meter: a player draws as much as they like. The only stop is the size of the stored drawing (24,000 characters, see Entry encoding), which is enough line to cover the whole sheet more than once. When it is reached the pen stops and a notice says "The paper is full. Erase a line to make room."
 
 Colors are free. The player picks any color at any time from a color picker built into the Draw screen: a square for how light and how strong the color is, and a strip for the hue. The colors already used in the drawing are shown as chips beside the picker, so a player can go back to an exact color with one tap.
 
@@ -71,8 +73,8 @@ Known ceiling: a very pale color is hard to see on the off-white paper. That is 
 
 One tool is active at a time: the pen in the current color, or the eraser.
 
-- Drag with the pen: draws a line in the current color. The meter drains by the length drawn. When the meter is empty the line stops and the meter pulses.
-- Eraser: tapping or dragging across a line removes that whole line and gives its length back to the meter.
+- Drag with the pen: draws a line in the current color.
+- Eraser: tapping or dragging across a line removes that whole line.
 - Undo: reverts the last action, whether it drew a line or erased lines. The undo history lasts for the Draw session.
 
 The drawing is saved as a draft in `localStorage` (wrapped in try/catch) on every change, keyed by day, so leaving and reopening the post restores it. If storage is unavailable the draft lives in memory only. A saved draft is validated before it is loaded.
@@ -89,15 +91,14 @@ Known ceiling: the eraser removes whole lines, not parts of lines. Rubbing out p
 
 An entry is a JSON string: the lines in the order they were drawn, each as `{ "c": "#rrggbb", "p": [x0, y0, x1, y1, ...] }`. `c` is the line's color as a six-digit lowercase hex value. Coordinates are whole numbers from 0 to 255. The client records a point each time the pointer has moved at least 3 units, which keeps entries small.
 
-The length of a line is the sum of the straight distances between its points. A tap leaves a dot, and every line costs at least 8 units, so dots are not free. One shared function computes the cost for both the client's meter and the server's check, so they never disagree.
+The length of a line is the sum of the straight distances between its points. A tap leaves a dot, and every line counts for at least 8 units toward the minimum, so a few dots are enough to submit. One shared function computes the length for both the client's Submit button and the server's check, so they never disagree.
 
 The server validates every submitted entry:
 
-- it is a string of at most 24,000 characters that parses to an array of lines in the shape above
-- at most 200 lines and 3,000 points in total, and every line has at least 2 points
+- it is a string of at most 24,000 characters that parses to an array of lines in the shape above. This is the only limit on how much a drawing holds: there is no limit on the number of lines or points, and no line meter. The client stops the pen before a drawing would pass it
+- every line has at least 2 points
 - every color is a `#` followed by six lowercase hex digits, and every coordinate is a whole number from 0 to 255
-- the total cost of all lines is within the day's meter
-- the total cost of all lines is at least 40 units
+- the total length of all lines is at least 40 units
 - the string is exactly the compact form the game itself produces, with no extra fields or spacing
 
 Invalid entries are rejected with a 400 and never stored.
@@ -210,17 +211,13 @@ All content lives in one hand-authored file in the repo. Each day is:
 ```json
 {
   "prompt": "a breakfast",
-  "category": "food",
-  "budget": 1400
+  "category": "food"
 }
 ```
-
-`budget` is the day's line meter in paper units.
 
 Rules for authoring:
 - 40 days are authored before launch.
 - Categories rotate so each appears at least twice in any seven days.
-- The meter is between 700 and 2,000 units, and it differs from the day before.
 - A day has no palette. Players choose their own colors.
 - No content is generated at runtime.
 
@@ -235,7 +232,7 @@ Built on Devvit Web, starting from the official React template.
 React, TypeScript, Tailwind. The key units:
 
 - `DrawingArt`: a pure component. Input: an entry string and a size. Output: the drawing as round-capped SVG lines on paper, at any size. Used by the paper, gallery thumbnails, the result card, inventory slots, and scene items.
-- `Paper`: the editor. Owns drawing, the meter, the color picker, erasing, undo, and draft saving. Uses `DrawingArt` for display.
+- `Paper`: the editor. Owns drawing, the color picker, erasing, undo, and draft saving. Uses `DrawingArt` for display.
 - `PetScene`: composes the backdrop image, the pet sprite, scenery items, and the wearable.
 - `Inventory`: the waffle panel with tabs, slots, paging, and feeding.
 - Screens: Pet pick, Home, Draw, Gallery, Result, and the closed-day view.
@@ -249,7 +246,6 @@ The backdrop, the inventory panel, and the three pets are raster images exported
 A `shared` module used by both client and server, with no dependencies:
 
 - Entry validate and count
-- Budget counting
 - Ranking and the top 25 percent cutoff
 - Streak calculation
 - Content lookup by day number
@@ -260,7 +256,7 @@ Seven endpoints:
 
 | Endpoint | Purpose |
 |---|---|
-| `GET /api/day` | The post's day: prompt, line meter, open or closed, entry count, the viewer's entry, streak, hearts left, pet, and any claim summary. Performs the lazy claim. |
+| `GET /api/day` | The post's day: prompt, open or closed, entry count, the viewer's entry, streak, hearts left, pet, and any claim summary. Performs the lazy claim. |
 | `POST /api/entry` | Validate and store the viewer's entry, update the streak. |
 | `GET /api/gallery` | Next page of 12 entries for the viewer. |
 | `POST /api/heart` | Spend one heart on an entry. |
@@ -323,7 +319,7 @@ Pixels can still be arranged into something offensive, and winning items are sho
 
 - **Layouts.** The reference shows one desktop layout: the pet on the left of the scene, the inventory panel on the right. Most Reddit play is on phones, so there is also a phone layout that the reference does not show: the scene with the pet on top, and the inventory panel or the canvas below it. The phone layout is shown to the owner before it is built.
 - The Draw screen fits the Reddit post viewport on a phone with no scrolling. The paper is as wide as the screen allows, about 340px.
-- The meter has an accessible name with how much is left ("Line left: 49 percent"). The color picker's two controls work with arrow keys. A finished drawing has an accessible name that says whose it is and what the prompt was. Since players choose their own colors, a drawing may rely on color differences that some viewers cannot see. That is a limit of free color choice.
+- A full paper is said in words, in the prompt plate, which is a live region. The color picker's two controls work with arrow keys. A finished drawing has an accessible name that says whose it is and what the prompt was. Since players choose their own colors, a drawing may rely on color differences that some viewers cannot see. That is a limit of free color choice.
 - Freehand drawing needs a pointer. A keyboard-only player can use every other control but cannot draw. This is a stated limit of the freehand design.
 - Motion respects `prefers-reduced-motion`.
 - Text meets 4.5:1 contrast against the surface it sits on.
@@ -343,12 +339,12 @@ The reference covers the scene, the pets, and the inventory panel. It does not s
 
 Vitest unit tests on the shared module and server rules:
 
-- Entry validation: every rejection case, and total line length against the day's meter
+- Entry validation: every rejection case, and that a long drawing is accepted up to the size limit
 - Ranking, tie-breaks, and the top 25 percent cutoff at small entry counts
 - Streak calculation across consecutive, same, and missed days, and pet unlocks at 7 and 30
 - Claim logic: which items a player gets, and that claiming twice gives nothing new
 - Gallery ordering: lowest views first, own and hidden entries excluded, no entry served twice
-- Content file: every day has a prompt, a category, and a meter in range that differs from the day before
+- Content file: every day has a prompt and a category
 
 Then a full playtest in a private test subreddit on both the phone app and desktop, including a forced day rollover.
 

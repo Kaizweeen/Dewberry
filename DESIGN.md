@@ -17,7 +17,6 @@ colors:
   paper: '#fbf7ec'
   disabled-fill: '#e4e4e4'
   disabled-text: '#8d8d8d'
-  meter-track: '#cfcfcf'
 typography:
   display:
     fontFamily: 'Silkscreen, monospace'
@@ -114,7 +113,7 @@ A flat sky and neutral grey plates carry the interface. Warm waffle colors mark 
 
 ### Secondary
 
-- **Heart Red** (`heart`): filled hearts, the heart badge on a drawing, and the brief flash of the meter when the line runs out. Nothing else is red.
+- **Heart Red** (`heart`): filled hearts and the heart badge on a drawing. Nothing else is red.
 - **Dewberry Purple** (`berry`): the filled dewberries of the pet's fullness. Nothing else is purple.
 
 ### Neutral
@@ -122,10 +121,9 @@ A flat sky and neutral grey plates carry the interface. Warm waffle colors mark 
 - **Sky** (`sky`): the page background behind and around the scene.
 - **Plate Grey** (`plate`): the fill of panels and ordinary buttons.
 - **Edge Grey** (`line`, `line-hi`): the dark and light edges of plates, empty hearts, and large display text.
-- **Ink** (`ink`): body text, icons, the meter fill, and focus rings on grey controls.
+- **Ink** (`ink`): body text, icons, and focus rings on grey controls.
 - **Paper** (`paper`): the drawing sheet and the backing of every drawing shown.
 - **Disabled** (`disabled-fill`, `disabled-text`): a button that cannot be pressed yet.
-- **Meter Track** (`meter-track`): the empty part of the line meter.
 
 ### Named Rules
 
@@ -227,11 +225,9 @@ A cream plate with toast text (the `cue` class) that says what to do on this scr
 
 A 256 x 256 sheet of paper inside a plate. Crosshair cursor, no touch scrolling. Only the primary pointer draws. While the sheet is blank it shows "Draw a crown here" in Edge Grey, centered, and the words go away at the first line.
 
-### Line meter
-
-A flat bar that drains as the player draws. The big meter on the Draw screen is 12px tall with an ink fill on a grey track. When the line runs out it flashes red twice in hard steps, and a text notice says the same thing.
-
 ### Color picker
+
+The line meter is gone (owner's decision, 2026-11-30), and the picker's plate took its place: it runs from under the sheet to the buttons on the phone, and from under the prompt to the buttons on the wide stage. If the saved drawing reaches its size limit, the instruction plate says "The paper is full. Erase a line to make room." for a few seconds. Nothing flashes.
 
 A square for brightness and strength, a strip for hue, and square knobs with a white border and an ink outline. Below it, chips of the colors already used, as small plates. The chosen chip lifts one unit and takes an ink edge.
 
@@ -294,7 +290,7 @@ Five pixel hearts in a row: red when left to give, an empty grey outline when sp
 
 - **Don't** use rounded corners, blurred shadows, or gradients in the interface. The color picker's own surfaces are the only gradients.
 - **Don't** redraw, recolor, or smooth the owner's art.
-- **Don't** use red for anything but hearts and the empty meter flash, or purple for anything but fullness.
+- **Don't** use red for anything but hearts, or purple for anything but fullness.
 - **Don't** add a second cream button to a screen.
 - **Don't** make a screen scroll. If it does not fit in 375 x 596, it has too much on it.
 - **Don't** go below 12px text.

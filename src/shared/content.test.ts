@@ -11,18 +11,8 @@ describe('daily content', () => {
     (_n, d) => {
       expect(d.prompt.trim().length).toBeGreaterThan(0);
       expect(['food', 'clothes']).toContain(d.category);
-      expect(Number.isInteger(d.budget)).toBe(true);
-      expect(d.budget).toBeGreaterThanOrEqual(700);
-      expect(d.budget).toBeLessThanOrEqual(2000);
     }
   );
-
-  it('never repeats the meter from the day before, including across the wrap', () => {
-    DAYS.forEach((d, i) => {
-      const before = DAYS[(i + DAYS.length - 1) % DAYS.length];
-      expect(d.budget).not.toBe(before?.budget);
-    });
-  });
 
   it('gives every category at least twice in any seven days', () => {
     for (let start = 0; start < DAYS.length; start++) {

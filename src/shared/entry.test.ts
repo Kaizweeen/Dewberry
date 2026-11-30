@@ -2,8 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   DOT_INK,
   MAX_ENTRY_CHARS,
-  MAX_POINTS,
-  MAX_STROKES,
   MIN_INK,
   inkUsed,
   parseEntry,
@@ -80,30 +78,12 @@ describe('parseEntry', () => {
     ['a coordinate of 256', bad('#000000', [0, 0, 256, 1])],
     ['a coordinate of -1', bad('#000000', [0, -1, 1, 1])],
     ['a fractional coordinate', bad('#000000', [0, 0.5, 1, 1])],
-    [
-      'too many lines',
-      JSON.stringify(
-        Array.from({ length: MAX_STROKES + 1 }, () => ({
-          c: '#000000',
-          p: [0, 0, 1, 1],
-        }))
-      ),
-    ],
-    [
-      'too many points',
-      JSON.stringify(
-        Array.from({ length: 2 }, () => ({
-          c: '#000000',
-          p: Array.from({ length: MAX_POINTS + 2 }, () => 1),
-        }))
-      ),
-    ],
   ])('rejects %s', (_name, input) => {
     expect(parseEntry(input)).toBeNull();
   });
 
   it('rejects a well-formed entry only because it is too long', () => {
-    // Within the line and point limits, so the character limit is the only rule it breaks.
+    // The stored size is the one limit on how much a drawing can hold.
     const lines = (count: number) =>
       JSON.stringify(
         Array.from({ length: count }, () => ({
@@ -111,10 +91,22 @@ describe('parseEntry', () => {
           p: Array.from({ length: 28 }, () => 255),
         }))
       );
-    expect(lines(MAX_STROKES).length).toBeGreaterThan(MAX_ENTRY_CHARS);
-    expect(parseEntry(lines(MAX_STROKES))).toBeNull();
+    expect(lines(200).length).toBeGreaterThan(MAX_ENTRY_CHARS);
+    expect(parseEntry(lines(200))).toBeNull();
     expect(lines(100).length).toBeLessThanOrEqual(MAX_ENTRY_CHARS);
     expect(parseEntry(lines(100))).toHaveLength(100);
+  });
+
+  it('has no limit on the number of lines or points, only on the size', () => {
+    // 600 dots and one line of 2,400 points: both were refused by the old limits.
+    const dots = Array.from({ length: 600 }, () => ({
+      c: '#000000',
+      p: [1, 1, 1, 1],
+    }));
+    expect(parseEntry(JSON.stringify(dots))).toHaveLength(600);
+    const long = [{ c: '#000000', p: Array.from({ length: 4800 }, () => 1) }];
+    expect(JSON.stringify(long).length).toBeLessThanOrEqual(MAX_ENTRY_CHARS);
+    expect(parseEntry(JSON.stringify(long))).toHaveLength(1);
   });
 });
 
@@ -127,34 +119,29 @@ describe('toEntryString', () => {
 });
 
 describe('validateEntry', () => {
-  it('accepts an entry exactly at the budget', () => {
-    expect(validateEntry(line(500), 500)).toEqual({ ok: true });
-  });
-  it('rejects one unit over the budget', () => {
-    expect(validateEntry(line(501), 500)).toEqual({
-      ok: false,
-      reason: 'That drawing uses more line than today allows.',
-    });
+  it('accepts a drawing longer than any old line meter', () => {
+    // 20 lines of 200 units: twice the largest meter there ever was.
+    expect(validateEntry(line(4000))).toEqual({ ok: true });
   });
   it('rejects below the minimum', () => {
-    expect(validateEntry(line(MIN_INK - 1), 500)).toEqual({
+    expect(validateEntry(line(MIN_INK - 1))).toEqual({
       ok: false,
       reason: 'Draw a little more before you submit.',
     });
   });
   it('accepts exactly the minimum', () => {
-    expect(validateEntry(line(MIN_INK), 500)).toEqual({ ok: true });
+    expect(validateEntry(line(MIN_INK))).toEqual({ ok: true });
   });
   it('rejects an extra field on a line', () => {
     const s = JSON.stringify([{ c: '#000000', p: [0, 0, 60, 0], x: 1 }]);
-    expect(validateEntry(s, 500)).toEqual({
+    expect(validateEntry(s)).toEqual({
       ok: false,
       reason: 'That drawing could not be read.',
     });
   });
   it('rejects spaces in the JSON', () => {
     const s = JSON.stringify([{ c: '#000000', p: [0, 0, 60, 0] }], null, 1);
-    expect(validateEntry(s, 500)).toEqual({
+    expect(validateEntry(s)).toEqual({
       ok: false,
       reason: 'That drawing could not be read.',
     });
@@ -164,13 +151,13 @@ describe('validateEntry', () => {
     ['negative zero', '[{"c":"#000000","p":[-0,0,60,0]}]'],
     ['a repeated key', '[{"c":"#ffffff","c":"#000000","p":[0,0,60,0]}]'],
   ])('rejects %s, which is not the compact form', (_name, s) => {
-    expect(validateEntry(s, 500)).toEqual({
+    expect(validateEntry(s)).toEqual({
       ok: false,
       reason: 'That drawing could not be read.',
     });
   });
   it('rejects a non-string', () => {
-    expect(validateEntry(42, 500)).toEqual({
+    expect(validateEntry(42)).toEqual({
       ok: false,
       reason: 'That drawing could not be read.',
     });

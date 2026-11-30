@@ -35,7 +35,7 @@ describe('homeStep', () => {
 describe('homeLine', () => {
   it('says where the day stands', () => {
     expect(homeLine('draw', 5)).toBe(
-      'Any colors you like. One line meter for all of them.'
+      'Any colors you like. Draw as much as you want.'
     );
     expect(homeLine('hearts', 1)).toBe(
       'Your drawing is in. You have 1 heart to give.'

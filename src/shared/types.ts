@@ -8,7 +8,6 @@ export type DayView = {
   todayPostId: string | null;
   prompt: string;
   category: Category;
-  budget: number;
   entryCount: number;
   myEntry: string | null;
   myHearts: number;

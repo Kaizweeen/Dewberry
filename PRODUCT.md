@@ -10,13 +10,13 @@ Redditors who meet the day's post in a subreddit feed and play inside the post, 
 
 ## Product Purpose
 
-A daily drawing game for redditors. Draw the day's prompt freehand in about two minutes, in any colors, with one line meter that runs out, give five hearts to other players' drawings, and the day's top three drawings become food and clothes for players' pets. The player who places #1 also wins one of the owner's pixel-art backgrounds. (Confirmed by the owner on 2026-11-16, with scenery changed to a #1 background on 2026-11-29. The owner changed drawing from an 8x8 pixel grid to freehand lines the same day, then chose free colors with one shared line meter.)
+A daily drawing game for redditors. Draw the day's prompt freehand in about two minutes, in any colors, with as much line as you like, give five hearts to other players' drawings, and the day's top three drawings become food and clothes for players' pets. The player who places #1 also wins one of the owner's pixel-art backgrounds. (Confirmed by the owner on 2026-11-16, with scenery changed to a #1 background on 2026-11-29. The owner changed drawing from an 8x8 pixel grid to freehand lines the same day, then chose free colors with one shared line meter. On 2026-11-30 the owner removed the line meter, so drawing is not limited.)
 
 Success is a player coming back tomorrow: to see how their drawing placed, to collect what their pet earned, and to draw again.
 
 ## Positioning
 
-The rewards are made by the players. Each day's winning drawings become the items every pet can own, so the community's own art fills the game over time. A fixed kit (one line meter, one square sheet of paper) keeps every entry comparable and quick. Colors are the player's own choice. The meter's size changes every day.
+The rewards are made by the players. Each day's winning drawings become the items every pet can own, so the community's own art fills the game over time. A fixed kit (one square sheet of paper, one pen width) keeps every entry comparable. Colors, and how much to draw, are the player's own choice.
 
 ## Operating Context
 
@@ -27,7 +27,7 @@ The rewards are made by the players. Each day's winning drawings become the item
 
 ## Capabilities and Constraints
 
-- Drawing is freehand: smooth lines on paper, in any color from a built-in color picker. One line meter drains as the player draws, whatever the color. The eraser removes a whole line and gives its length back.
+- Drawing is freehand: smooth lines on paper, in any color from a built-in color picker. There is no line meter (removed by the owner on 2026-11-30, checked in the local test copy only): a player draws as much as they like. The one stop is the size of the saved drawing, 24,000 characters, which is enough line to cover the sheet more than once. At that point the pen stops and the game says the paper is full. The eraser removes a whole line.
 - One final entry per player per day. A drawing needs a minimum amount of line. Entries cannot be edited after submitting.
 - Five hearts per player per day, one per entry, never for your own entry, only after submitting.
 - Ranking is by hearts, then by earlier submission. The top 25 percent and the top three matter for rewards.

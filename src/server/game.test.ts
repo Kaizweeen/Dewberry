@@ -61,16 +61,16 @@ describe('submitEntry', () => {
     expect(await store.hLen(keys.entries(1))).toBe(0);
   });
 
-  it('rejects an entry over the day budget and stores nothing', async () => {
-    const tooLong = JSON.stringify(
+  it('stores a drawing longer than the old line meter allowed', async () => {
+    // 1,600 units of line. Day 1 used to stop at 1,400.
+    const long = JSON.stringify(
       Array.from({ length: 8 }, (_, i) => ({
         c: '#333333',
         p: [10, 10 + i * 10, 210, 10 + i * 10],
       }))
     );
-    const r = await submit(store, 1, 'u1', tooLong);
-    expect(r).toMatchObject({ ok: false, error: 'invalid' });
-    expect(await store.hLen(keys.entries(1))).toBe(0);
+    expect(await submit(store, 1, 'u1', long)).toMatchObject({ ok: true });
+    expect(await store.hGet(keys.entries(1), 'u1')).toBe(long);
   });
 
   it('rejects a closed day', async () => {
@@ -111,7 +111,7 @@ describe('getDayView', () => {
       streak: 0,
       heartsLeft: 5,
     });
-    expect(view.budget).toBe(1400);
+    expect(view).not.toHaveProperty('budget');
     expect(view).not.toHaveProperty('colors');
   });
 
