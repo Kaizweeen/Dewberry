@@ -56,7 +56,8 @@ function fillPaper(): DrawState {
 describe('pen', () => {
   it('a tap makes a dot that costs DOT_INK', () => {
     const s = run([start(50, 60), end]);
-    expect(s.strokes).toEqual([{ c: '#333333', p: [50, 60, 50, 60] }]);
+    // the pen starts on the black paint
+    expect(s.strokes).toEqual([{ c: '#1a1a1a', p: [50, 60, 50, 60] }]);
     expect(inkUsed(s.strokes)).toBe(DOT_INK);
     expect(s.active).toBe(false);
   });

@@ -113,8 +113,12 @@ A flat sky and neutral grey plates carry the interface. Warm waffle colors mark 
 
 ### Secondary
 
-- **Heart Red** (`heart`): filled hearts and the heart badge on a drawing. Nothing else is red.
-- **Dewberry Purple** (`berry`): the filled dewberries of the pet's fullness. Nothing else is purple.
+- **Heart Red** (`heart`): filled hearts and the heart badge on a drawing. Nothing else in the interface is red.
+- **Dewberry Purple** (`berry`): the filled dewberries of the pet's fullness. Nothing else in the interface is purple.
+
+### Paints
+
+The six paints of the palette: red `#dc1f3c`, yellow `#ffd500`, blue `#1f3fb5`, green `#1f9a4a`, black `#1a1a1a`, white `#ffffff`. They appear only in the palette's wells, on its mixing area, and in drawings. They are the player's materials, not interface colors.
 
 ### Neutral
 
@@ -127,7 +131,7 @@ A flat sky and neutral grey plates carry the interface. Warm waffle colors mark 
 
 ### Named Rules
 
-**The Player's Colors Rule.** Any color outside this list belongs to a player's drawing. The interface never borrows a color from the picker, and never tints a drawing.
+**The Player's Colors Rule.** Any color outside this list belongs to a player's drawing or to the paint on their palette. The interface never borrows a paint or a mix, and never tints a drawing.
 
 **The One Cream Button Rule.** Cream means "this is the way forward". A screen has one cream button. Everything else is grey.
 
@@ -225,11 +229,15 @@ A cream plate with toast text (the `cue` class) that says what to do on this scr
 
 A 256 x 256 sheet of paper inside a plate. Crosshair cursor, no touch scrolling. Only the primary pointer draws. While the sheet is blank it shows "Draw a crown here" in Edge Grey, centered, and the words go away at the first line.
 
-### Color picker
+### Palette
 
-The line meter is gone (owner's decision, 2026-11-30), and the picker's plate took its place: it runs from under the sheet to the buttons on the phone, and from under the prompt to the buttons on the wide stage. If the saved drawing reaches its size limit, the instruction plate says "The paper is full. Erase a line to make room." for a few seconds. Nothing flashes.
+The free color picker is gone (owner's decision, 2026-11-30). Players get six paints and mix every other color themselves: "I have a palette then I just click click swirl." The palette's plate runs from under the sheet to the buttons on the phone, and from under the prompt to the buttons on the wide stage. There is no line meter. If the saved drawing reaches its size limit, the instruction plate says "The paper is full. Erase a line to make room." for a few seconds. Nothing flashes.
 
-A square for brightness and strength, a strip for hue, and square knobs with a white border and an ink outline. Below it, chips of the colors already used, as small plates. The chosen chip lifts one unit and takes an ink edge.
+- **Wells:** six small plates in a row, each filled with its paint, then a grey Wipe button with a pixel cross. A well is 44 px on the phone. Clicking one drops a dab on the mixing area and puts the pen on that paint. The well of the pen's paint lifts one unit and takes an ink edge.
+- **Mixing area:** 39 by 13 square cells on a caramel surface, the same wood as the waffle's pockets. A cell is 6 px on the phone and 8 px on the wide stage. Paint sits in hard cells, one flat color each, with no blur and no transparency. Dragging swirls the paint under the pointer. Letting go, or a tap, puts the pen on the color at that spot.
+- **Pen and used colors:** a plate filled with the pen's color, and chips of the colors already in the drawing. They sit to the right of the mixing area on the phone and under it on the wide stage. The chosen chip lifts one unit and takes an ink edge.
+
+The paint is pixel art because the palette is interface. The line it makes on the paper is smooth.
 
 ### Drawings in the gallery
 
@@ -288,9 +296,9 @@ Five pixel hearts in a row: red when left to give, an empty grey outline when sp
 
 ### Don't:
 
-- **Don't** use rounded corners, blurred shadows, or gradients in the interface. The color picker's own surfaces are the only gradients.
+- **Don't** use rounded corners, blurred shadows, or gradients in the interface.
 - **Don't** redraw, recolor, or smooth the owner's art.
-- **Don't** use red for anything but hearts, or purple for anything but fullness.
+- **Don't** use red for anything but hearts and the red paint, or purple for anything but fullness.
 - **Don't** add a second cream button to a screen.
 - **Don't** make a screen scroll. If it does not fit in 375 x 596, it has too much on it.
 - **Don't** go below 12px text.

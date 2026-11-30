@@ -26,7 +26,8 @@
     "devvit": "0.15.3",
     "hono": "4.13.17",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "spectral.js": "3.0.0"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

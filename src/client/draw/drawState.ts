@@ -6,6 +6,7 @@ import {
   toEntryString,
 } from '../../shared/entry';
 import type { Drawing } from '../../shared/entry';
+import { BLACK } from './paints';
 
 export const ERASE_RADIUS = 10; // paper units: how close the eraser must come to a line to remove it
 export const MAX_USED_COLORS = 6;
@@ -26,7 +27,7 @@ export type DrawAction =
   | { type: 'color'; color: string }
   | { type: 'tool'; tool: Tool };
 
-export function emptyDraw(color = '#333333'): DrawState {
+export function emptyDraw(color = BLACK): DrawState {
   return { strokes: [], history: [], color, tool: 'pen', active: false };
 }
 

@@ -11,7 +11,7 @@ import type { Drawing } from '../../shared/entry';
 import type { DayView } from '../../shared/types';
 import { ApiFailure, api } from '../api';
 import { Lines } from '../draw/DrawingArt';
-import { Picker } from '../draw/Picker';
+import { Palette } from '../draw/Palette';
 import {
   drawReducer,
   emptyDraw,
@@ -192,9 +192,10 @@ export function Draw(props: {
     }
   };
 
-  const L = useWide() ? DESKTOP : PHONE;
+  const wide = useWide();
+  const L = wide ? DESKTOP : PHONE;
   const colors = usedColors(state);
-  const chip = colors.length > 4 ? 26 : 40;
+  const chip = wide ? 48 : 24;
   const tooLittle = inkUsed(strokes) < MIN_INK;
   const label = sending ? 'Sending' : armed ? 'Sure? It is final' : 'Submit';
   const ask = `Draw ${view.prompt}`;
@@ -250,35 +251,31 @@ export function Draw(props: {
         )}
       </div>
       <div className="px" style={L.picker}>
-        <div
-          style={vars({
-            display: 'grid',
-            gridTemplateColumns: '1fr 88px',
-            gap: 8,
-            height: '100%',
-            padding: 8,
-            '--k': '3px',
-          })}
-        >
-          <div
-            style={{ display: 'grid', gridTemplateRows: '1fr 20px', gap: 8 }}
-          >
-            <Picker
-              color={state.color}
-              onChange={(color) => dispatch({ type: 'color', color })}
-            />
-          </div>
-          <div className="used" style={{ alignContent: 'start' }}>
-            {colors.map((c) => (
-              <button
-                key={c}
-                className="px in chip"
-                style={vars({ '--fill': c, width: chip, height: chip })}
-                aria-label={c}
-                aria-pressed={c === state.color}
-                onClick={() => dispatch({ type: 'color', color: c })}
-              ></button>
-            ))}
+        <div className={wide ? 'palette wide' : 'palette'}>
+          <Palette
+            color={state.color}
+            cell={wide ? 8 : 6}
+            onChange={(color) => dispatch({ type: 'color', color })}
+          />
+          <div className="side">
+            <span
+              className="px in"
+              style={vars({ '--fill': state.color })}
+              role="img"
+              aria-label={`Pen color ${state.color}`}
+            ></span>
+            <div className="used">
+              {colors.map((c) => (
+                <button
+                  key={c}
+                  className="px in chip"
+                  style={vars({ '--fill': c, width: chip, height: chip })}
+                  aria-label={c}
+                  aria-pressed={c === state.color}
+                  onClick={() => dispatch({ type: 'color', color: c })}
+                ></button>
+              ))}
+            </div>
           </div>
         </div>
       </div>

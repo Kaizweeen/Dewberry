@@ -43,7 +43,7 @@ Screens, in order:
 
 1. **Pet pick (first visit only).** The three pets side by side in the scene. One tap chooses, and the player lands on Home. No other setup.
 2. **Home.** The landing page of every open day, whether or not the player has drawn yet. The player's pet in its scene with its nameplate, the edit button, and its fullness as three dewberries. Below it: today's prompt, one line about where the player's day stands, one main button, two grey buttons (Feed and Inventory), the streak, and the number of drawings so far. The main button follows the day: "Draw today" before submitting, "Give hearts" while hearts are left, then "Your drawing". If the player has unclaimed rewards, a single claim card shows first (section 7).
-3. **Draw.** The paper, the color picker, undo, erase, and Submit. Nothing else.
+3. **Draw.** The paper, the paint palette, undo, erase, and Submit. Nothing else.
 4. **Gallery.** Shown only after the player has submitted. Other players' drawings in pages of 12, with a heart button on each and a counter of hearts left.
 5. **Result card.** The player's drawing, their streak, the pet, hearts received so far, and when results come. A home button leads back to Home, and one more button opens the post's comments.
 
@@ -63,9 +63,9 @@ A square sheet, 256 by 256 units. Players draw smooth freehand lines on it with 
 
 ### The kit
 
-One sheet of paper and any colors. There is no line meter: a player draws as much as they like. The only stop is the size of the stored drawing (24,000 characters, see Entry encoding), which is enough line to cover the whole sheet more than once. When it is reached the pen stops and a notice says "The paper is full. Erase a line to make room."
+One sheet of paper and six paints. There is no line meter: a player draws as much as they like. The only stop is the size of the stored drawing (24,000 characters, see Entry encoding), which is enough line to cover the whole sheet more than once. When it is reached the pen stops and a notice says "The paper is full. Erase a line to make room."
 
-Colors are free. The player picks any color at any time from a color picker built into the Draw screen: a square for how light and how strong the color is, and a strip for the hue. The colors already used in the drawing are shown as chips beside the picker, so a player can go back to an exact color with one tap.
+Colors are mixed. Revised on 2026-11-30 at the owner's request ("I want the players to just have the colors red blue green and black and white. Then I want the players to mix their own colors"): the color picker is replaced by a paint palette with six paints (yellow was added, since the other five cannot make it). The player clicks paints onto a mixing area and swirls them together, and the pen takes the color at the spot they pick. Mixing follows real paint, computed with the Kubelka-Munk pigment model. The colors already used in the drawing are shown as chips beside the palette, so a player can go back to an exact color with one tap. The full design is in `docs/superpowers/specs/2026-11-30-paint-palette-design.md`.
 
 Known ceiling: a very pale color is hard to see on the off-white paper. That is the player's call, the same as with real paper.
 
@@ -232,7 +232,8 @@ Built on Devvit Web, starting from the official React template.
 React, TypeScript, Tailwind. The key units:
 
 - `DrawingArt`: a pure component. Input: an entry string and a size. Output: the drawing as round-capped SVG lines on paper, at any size. Used by the paper, gallery thumbnails, the result card, inventory slots, and scene items.
-- `Paper`: the editor. Owns drawing, the color picker, erasing, undo, and draft saving. Uses `DrawingArt` for display.
+- `Draw`: the editor. Owns drawing, erasing, undo, and draft saving. Uses `DrawingArt` for display and `Palette` for colors.
+- `Palette`: the six wells and the mixing area. Its paint model is `paletteState.ts`, and `mix.ts` turns paint amounts into a color.
 - `PetScene`: composes the backdrop image, the pet sprite, scenery items, and the wearable.
 - `Inventory`: the waffle panel with tabs, slots, paging, and feeding.
 - Screens: Pet pick, Home, Draw, Gallery, Result, and the closed-day view.
@@ -319,7 +320,7 @@ Pixels can still be arranged into something offensive, and winning items are sho
 
 - **Layouts.** The reference shows one desktop layout: the pet on the left of the scene, the inventory panel on the right. Most Reddit play is on phones, so there is also a phone layout that the reference does not show: the scene with the pet on top, and the inventory panel or the canvas below it. The phone layout is shown to the owner before it is built.
 - The Draw screen fits the Reddit post viewport on a phone with no scrolling. The paper is as wide as the screen allows, about 340px.
-- A full paper is said in words, in the prompt plate, which is a live region. The color picker's two controls work with arrow keys. A finished drawing has an accessible name that says whose it is and what the prompt was. Since players choose their own colors, a drawing may rely on color differences that some viewers cannot see. That is a limit of free color choice.
+- A full paper is said in words, in the prompt plate, which is a live region. Each paint well is a named button, so a keyboard can choose a pure paint. Swirling paint needs a pointer, as drawing does. A finished drawing has an accessible name that says whose it is and what the prompt was. Since players choose their own colors, a drawing may rely on color differences that some viewers cannot see. That is a limit of free color choice.
 - Freehand drawing needs a pointer. A keyboard-only player can use every other control but cannot draw. This is a stated limit of the freehand design.
 - Motion respects `prefers-reduced-motion`.
 - Text meets 4.5:1 contrast against the surface it sits on.
