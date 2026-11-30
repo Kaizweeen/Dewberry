@@ -5,7 +5,6 @@ export type Category = 'food' | 'clothes';
 export type DayContent = {
   prompt: string;
   category: Category;
-  budget: number;
 };
 
 export const DAYS: DayContent[] = days;

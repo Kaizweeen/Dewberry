@@ -1,12 +1,12 @@
 import type { DayContent } from './content';
 
-// Each day: a prompt, its category, and the day's line meter (paper units, shared by every color).
+// Each day: a prompt and its category.
 export const days: DayContent[] = [
-  { prompt: 'a breakfast', category: 'food', budget: 1400 },
-  { prompt: 'a fruit', category: 'food', budget: 900 },
-  { prompt: 'a party hat', category: 'clothes', budget: 1100 },
-  { prompt: 'something sweet', category: 'food', budget: 1600 },
-  { prompt: 'a bow', category: 'clothes', budget: 1000 },
-  { prompt: 'a crown', category: 'clothes', budget: 800 },
-  { prompt: 'a picnic snack', category: 'food', budget: 1300 },
+  { prompt: 'a breakfast', category: 'food' },
+  { prompt: 'a fruit', category: 'food' },
+  { prompt: 'a party hat', category: 'clothes' },
+  { prompt: 'something sweet', category: 'food' },
+  { prompt: 'a bow', category: 'clothes' },
+  { prompt: 'a crown', category: 'clothes' },
+  { prompt: 'a picnic snack', category: 'food' },
 ];

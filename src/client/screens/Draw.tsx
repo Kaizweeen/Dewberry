@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { useEffect, useReducer, useRef, useState } from 'react';
 import type { PointerEvent } from 'react';
 import {
   MIN_INK,
@@ -11,12 +11,12 @@ import type { Drawing } from '../../shared/entry';
 import type { DayView } from '../../shared/types';
 import { ApiFailure, api } from '../api';
 import { Lines } from '../draw/DrawingArt';
-import { Picker } from '../draw/Picker';
+import { Palette } from '../draw/Palette';
 import {
   drawReducer,
   emptyDraw,
   fromDraft,
-  remaining,
+  isFull,
   toEntry,
   usedColors,
 } from '../draw/drawState';
@@ -25,15 +25,14 @@ import { Icon, useWide, vars } from '../ui';
 
 // Where everything stands, on the phone and on the wide stage. On the wide stage
 // the sheet is bigger (416 against 288) and the controls stand in a column to
-// its right, the line meter and colors under the prompt and the buttons at the
-// sheet's bottom edge.
+// its right, the colors under the prompt and the buttons at the sheet's bottom
+// edge.
 const PHONE = {
   sheet: 288,
   board: { left: 35, top: 62 },
   home: { left: 12, top: 12 },
   prompt: { left: 64, top: 12, width: 299 },
-  meter: { left: 12, top: 372, width: 351 },
-  picker: { left: 12, top: 414, width: 351, height: 104 },
+  picker: { left: 12, top: 372, width: 351, height: 146 },
   buttons: { left: 12, top: 524, width: 351 },
 } as const;
 const DESKTOP = {
@@ -41,8 +40,7 @@ const DESKTOP = {
   board: { left: 12, top: 34 },
   home: { left: 460, top: 34 },
   prompt: { left: 512, top: 34, width: 276 },
-  meter: { left: 460, top: 90, width: 328 },
-  picker: { left: 460, top: 134, width: 328, height: 264 },
+  picker: { left: 460, top: 90, width: 328, height: 308 },
   buttons: { left: 460, top: 406, width: 328 },
 } as const;
 
@@ -52,8 +50,7 @@ const DESKTOP = {
 const FITS_T24 = 13;
 const NOTICE_MS = 4000;
 const CONFIRM_MS = 4000;
-const PULSE_GAP_MS = 500;
-const NO_LINE = 'No line left. Erase to get some back.';
+const FULL = 'The paper is full. Erase a line to make room.';
 const FAILED = 'That did not work. Try again.';
 
 export function Draw(props: {
@@ -64,13 +61,12 @@ export function Draw(props: {
 }) {
   const { view } = props;
   const draftKey = `dewberry:draft:${view.day}`;
-  const reducer = useMemo(() => drawReducer(view.budget), [view.budget]);
 
-  const [state, dispatch] = useReducer(reducer, null, (): DrawState => {
+  const [state, dispatch] = useReducer(drawReducer, null, (): DrawState => {
     try {
       const saved = localStorage.getItem(draftKey);
       if (saved !== null) {
-        const restored = fromDraft(saved, view.budget);
+        const restored = fromDraft(saved);
         if (restored !== null) return restored;
       }
     } catch {
@@ -91,10 +87,6 @@ export function Draw(props: {
     }
   }, [draftKey, strokes, active]);
 
-  const left = remaining(state, view.budget);
-  const percent = Math.max(0, Math.round((left / view.budget) * 100));
-  const fill = Math.min(100, Math.max(0, (left / view.budget) * 100));
-
   const [notice, setNotice] = useState<string | null>(null);
   useEffect(() => {
     if (notice === null) return;
@@ -102,16 +94,8 @@ export function Draw(props: {
     return () => clearTimeout(t);
   }, [notice]);
 
-  // Pulse the meter, and say so in words, when a line is refused for lack of line.
-  const [pulse, setPulse] = useState(0);
-  const lastPulse = useRef(0);
-  const refuse = () => {
-    setNotice(NO_LINE);
-    const now = Date.now();
-    if (now - lastPulse.current < PULSE_GAP_MS) return;
-    lastPulse.current = now;
-    setPulse((n) => n + 1);
-  };
+  // There is no line meter. The only stop is the stored drawing's size, said in words.
+  const refuse = () => setNotice(FULL);
 
   const paperPoint = (e: PointerEvent<SVGSVGElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
@@ -125,7 +109,7 @@ export function Draw(props: {
   const onDown = (e: PointerEvent<SVGSVGElement>) => {
     if (!e.isPrimary || e.button !== 0) return;
     const action: DrawAction = { type: 'start', ...paperPoint(e) };
-    if (reducer(state, action) === state) {
+    if (drawReducer(state, action) === state) {
       if (state.tool === 'pen' && !state.active) refuse();
       return;
     }
@@ -146,12 +130,7 @@ export function Draw(props: {
       action.x - (last?.p[n - 2] ?? 0),
       action.y - (last?.p[n - 1] ?? 0)
     );
-    if (
-      state.tool === 'pen' &&
-      dist >= MIN_STEP &&
-      left < dist &&
-      reducer(state, action) === state
-    ) {
+    if (state.tool === 'pen' && dist >= MIN_STEP && isFull(state.strokes)) {
       refuse();
     }
     dispatch(action);
@@ -213,9 +192,10 @@ export function Draw(props: {
     }
   };
 
-  const L = useWide() ? DESKTOP : PHONE;
+  const wide = useWide();
+  const L = wide ? DESKTOP : PHONE;
   const colors = usedColors(state);
-  const chip = colors.length > 4 ? 26 : 40;
+  const chip = wide ? 48 : 24;
   const tooLittle = inkUsed(strokes) < MIN_INK;
   const label = sending ? 'Sending' : armed ? 'Sure? It is final' : 'Submit';
   const ask = `Draw ${view.prompt}`;
@@ -270,61 +250,32 @@ export function Draw(props: {
           </p>
         )}
       </div>
-      <div className="px" style={{ ...L.meter, height: 36 }}>
-        <div
-          className="t16"
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'auto 1fr auto',
-            gap: 10,
-            alignItems: 'center',
-            height: '100%',
-            padding: '0 12px',
-          }}
-        >
-          <span>Line left</span>
-          <span
-            key={pulse}
-            className={pulse === 0 ? 'meter big' : 'meter big pulse'}
-            style={vars({ '--left': `${fill}%` })}
-            role="img"
-            aria-label={`Line left: ${percent} percent`}
-          >
-            <b></b>
-          </span>
-          <span>{percent}%</span>
-        </div>
-      </div>
       <div className="px" style={L.picker}>
-        <div
-          style={vars({
-            display: 'grid',
-            gridTemplateColumns: '1fr 88px',
-            gap: 8,
-            height: '100%',
-            padding: 8,
-            '--k': '3px',
-          })}
-        >
-          <div
-            style={{ display: 'grid', gridTemplateRows: '1fr 20px', gap: 8 }}
-          >
-            <Picker
-              color={state.color}
-              onChange={(color) => dispatch({ type: 'color', color })}
-            />
-          </div>
-          <div className="used" style={{ alignContent: 'start' }}>
-            {colors.map((c) => (
-              <button
-                key={c}
-                className="px in chip"
-                style={vars({ '--fill': c, width: chip, height: chip })}
-                aria-label={c}
-                aria-pressed={c === state.color}
-                onClick={() => dispatch({ type: 'color', color: c })}
-              ></button>
-            ))}
+        <div className={wide ? 'palette wide' : 'palette'}>
+          <Palette
+            color={state.color}
+            cell={wide ? 8 : 6}
+            onChange={(color) => dispatch({ type: 'color', color })}
+          />
+          <div className="side">
+            <span
+              className="px in"
+              style={vars({ '--fill': state.color })}
+              role="img"
+              aria-label={`Pen color ${state.color}`}
+            ></span>
+            <div className="used">
+              {colors.map((c) => (
+                <button
+                  key={c}
+                  className="px in chip"
+                  style={vars({ '--fill': c, width: chip, height: chip })}
+                  aria-label={c}
+                  aria-pressed={c === state.color}
+                  onClick={() => dispatch({ type: 'color', color: c })}
+                ></button>
+              ))}
+            </div>
           </div>
         </div>
       </div>

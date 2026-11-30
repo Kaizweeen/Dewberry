@@ -22,8 +22,7 @@ export function homeStep(v: {
 
 /** The line under the prompt on the home page: where the player's day stands. */
 export function homeLine(step: HomeStep, heartsLeft: number): string {
-  if (step === 'draw')
-    return 'Any colors you like. One line meter for all of them.';
+  if (step === 'draw') return 'Mix your own colors. Draw as much as you want.';
   if (step === 'hearts')
     return `Your drawing is in. You have ${heartsLeft} ${
       heartsLeft === 1 ? 'heart' : 'hearts'
