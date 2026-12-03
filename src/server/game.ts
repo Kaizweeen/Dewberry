@@ -6,6 +6,8 @@ import type {
   DayView,
   GalleryPage,
   HeartResult,
+  RemoveResult,
+  ReportResult,
   Results,
   SubmitResult,
 } from '../shared/types';
@@ -33,15 +35,23 @@ export async function getDayView(
 ): Promise<DayView> {
   const content = contentForDay(a.day);
   const today = await currentDay(store);
-  const [myEntry, entryCount, heartsUsed, myHearts, player, todayPostId] =
-    await Promise.all([
-      store.hGet(keys.entries(a.day), a.userId),
-      store.hLen(keys.entries(a.day)),
-      store.hLen(keys.hearted(a.day, a.userId)),
-      store.zScore(keys.hearts(a.day), a.userId),
-      playerState(store, a.userId),
-      store.get(keys.dayPost(today)),
-    ]);
+  const [
+    myEntry,
+    entryCount,
+    heartsUsed,
+    myHearts,
+    player,
+    todayPostId,
+    removed,
+  ] = await Promise.all([
+    store.hGet(keys.entries(a.day), a.userId),
+    store.hLen(keys.entries(a.day)),
+    store.hLen(keys.hearted(a.day, a.userId)),
+    store.zScore(keys.hearts(a.day), a.userId),
+    playerState(store, a.userId),
+    store.get(keys.dayPost(today)),
+    store.hGet(keys.removed(a.day), a.userId),
+  ]);
   const claim = await claimRewards(store, a.userId);
   const pet = await getPetView(store, a.userId);
   return {
@@ -53,6 +63,7 @@ export async function getDayView(
     category: content.category,
     entryCount,
     myEntry: myEntry ?? null,
+    removed: removed !== undefined,
     myHearts: myHearts ?? 0,
     // A streak is live only if the player played today or yesterday.
     streak: player.lastPlayed >= today - 1 ? player.streak : 0,
@@ -78,6 +89,13 @@ export async function submitEntry(
 ): Promise<SubmitResult> {
   if (a.day !== (await currentDay(store))) {
     return { ok: false, error: 'closed', reason: 'This day has ended.' };
+  }
+  if ((await store.hGet(keys.removed(a.day), a.userId)) !== undefined) {
+    return {
+      ok: false,
+      error: 'invalid',
+      reason: 'You removed your drawing today. Draw again tomorrow.',
+    };
   }
   const check = validateEntry(a.entry);
   if (!check.ok) return { ok: false, error: 'invalid', reason: check.reason };
@@ -198,6 +216,62 @@ export async function heartEntry(
   }
   await store.zIncrBy(keys.hearts(a.day), a.targetId, 1);
   return { ok: true, heartsLeft: HEARTS_PER_DAY - total };
+}
+
+export const REPORTS_TO_HIDE = 3;
+
+/**
+ * Reports a drawing. Reports from REPORTS_TO_HIDE different players, or one
+ * from a moderator, hide it from the gallery and the ranking for everyone.
+ */
+export async function reportEntry(
+  store: Store,
+  a: { day: number; userId: string; targetId: string; moderator: boolean }
+): Promise<ReportResult> {
+  if (a.day !== (await currentDay(store)))
+    return { ok: false, error: 'closed' };
+  if (a.targetId === a.userId) return { ok: false, error: 'own' };
+  const [mine, target] = await Promise.all([
+    store.hGet(keys.entries(a.day), a.userId),
+    store.hGet(keys.entries(a.day), a.targetId),
+  ]);
+  if (!mine) return { ok: false, error: 'not-submitted' };
+  if (!target) return { ok: false, error: 'missing' };
+  await store.hSetNX(keys.reports(a.day, a.targetId), a.userId, '1');
+  // ponytail: three players acting together can hide a rival's drawing, and
+  // nothing restores it. Add a moderator restore action if that happens.
+  const hidden =
+    a.moderator ||
+    (await store.hLen(keys.reports(a.day, a.targetId))) >= REPORTS_TO_HIDE;
+  if (hidden) await store.hSet(keys.hidden(a.day), { [a.targetId]: '1' });
+  return { ok: true, hidden };
+}
+
+/**
+ * Removes the player's own drawing from the open day. The drawing is deleted,
+ * not hidden, and the player is out for the rest of the day.
+ */
+export async function removeEntry(
+  store: Store,
+  a: { day: number; userId: string }
+): Promise<RemoveResult> {
+  if (a.day !== (await currentDay(store)))
+    return { ok: false, error: 'closed' };
+  if ((await store.hGet(keys.entries(a.day), a.userId)) === undefined)
+    return { ok: false, error: 'missing' };
+  // Marked first, so a submit racing this call cannot put a new drawing in.
+  await store.hSet(keys.removed(a.day), { [a.userId]: '1' });
+  // ponytail: hearts other players gave this drawing are not handed back, and
+  // the list of who reported it stays. Refund the hearts if players ask.
+  await Promise.all([
+    store.hDel(keys.entries(a.day), [a.userId]),
+    store.hDel(keys.names(a.day), [a.userId]),
+    store.hDel(keys.hidden(a.day), [a.userId]),
+    store.zRem(keys.hearts(a.day), [a.userId]),
+    store.zRem(keys.times(a.day), [a.userId]),
+    store.zRem(keys.views(a.day), [a.userId]),
+  ]);
+  return { ok: true };
 }
 
 export const MIN_ROLL_GAP_MS = 12 * 60 * 60 * 1000;

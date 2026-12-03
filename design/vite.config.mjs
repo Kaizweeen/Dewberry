@@ -183,6 +183,10 @@ function localGame() {
               result
             );
           }
+          if (url === '/api/entry/remove') {
+            const result = await game.removeEntry(store, me);
+            return send(res, result.ok ? 200 : 409, result);
+          }
           if (url === '/api/gallery') {
             const page = await game.getGalleryPage(store, me);
             if (!page)
@@ -195,6 +199,17 @@ function localGame() {
               day: me.day,
               userId: me.userId,
               targetId: typeof body?.targetId === 'string' ? body.targetId : '',
+            });
+            return send(res, result.ok ? 200 : 409, result);
+          }
+          if (url === '/api/report') {
+            // Send { moderator: true } to try a moderator's report.
+            const body = await readBody(req);
+            const result = await game.reportEntry(store, {
+              day: me.day,
+              userId: me.userId,
+              targetId: typeof body?.targetId === 'string' ? body.targetId : '',
+              moderator: body?.moderator === true,
             });
             return send(res, result.ok ? 200 : 409, result);
           }

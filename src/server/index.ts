@@ -15,6 +15,8 @@ import {
   getGalleryPage,
   getResults,
   heartEntry,
+  removeEntry,
+  reportEntry,
   rollover,
   submitEntry,
 } from './game';
@@ -90,6 +92,45 @@ api.post(
       userId: me.userId,
       targetId: typeof body?.targetId === 'string' ? body.targetId : '',
     });
+    return c.json(result, result.ok ? 200 : 409);
+  })
+);
+
+/** True when the viewer moderates this subreddit. A failed lookup counts as no. */
+async function viewerIsModerator(): Promise<boolean> {
+  try {
+    const user = await reddit.getCurrentUser();
+    if (!user) return false;
+    const permissions = await user.getModPermissionsForSubreddit(
+      context.subredditName
+    );
+    return permissions.length > 0;
+  } catch (err) {
+    console.error(err);
+    return false;
+  }
+}
+
+api.post(
+  '/report',
+  play(async (me, c) => {
+    const body = await c.req
+      .json<{ targetId?: unknown } | null>()
+      .catch(() => null);
+    const result = await reportEntry(store, {
+      day: me.day,
+      userId: me.userId,
+      targetId: typeof body?.targetId === 'string' ? body.targetId : '',
+      moderator: await viewerIsModerator(),
+    });
+    return c.json(result, result.ok ? 200 : 409);
+  })
+);
+
+api.post(
+  '/entry/remove',
+  play(async (me, c) => {
+    const result = await removeEntry(store, me);
     return c.json(result, result.ok ? 200 : 409);
   })
 );

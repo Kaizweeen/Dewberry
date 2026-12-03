@@ -55,6 +55,9 @@ export function memoryStore(): Store {
     async zScore(k, member) {
       return z(k).get(member);
     },
+    async zRem(k, members) {
+      for (const m of members) z(k).delete(m);
+    },
     async zAll(k) {
       return [...z(k)]
         .map(([member, score]) => ({ member, score }))

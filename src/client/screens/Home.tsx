@@ -25,6 +25,8 @@ const MAIN: Record<HomeStep, string> = {
   draw: 'Draw today',
   hearts: 'Give hearts',
   mine: 'Your drawing',
+  // Short, so it stays on one line at this size.
+  out: 'Tomorrow',
 };
 
 /** The pet's home: where every open day starts and where every screen leads back. */
@@ -186,6 +188,7 @@ export function Home(props: {
           <button
             className="px in btn primary t32"
             style={{ height: 64 }}
+            disabled={step === 'out'}
             onClick={() => props.onStep(step)}
           >
             {MAIN[step]}

@@ -1,5 +1,13 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { getGalleryPage, heartEntry, submitEntry } from './game';
+import {
+  finalizeDay,
+  getDayView,
+  getGalleryPage,
+  heartEntry,
+  removeEntry,
+  reportEntry,
+  submitEntry,
+} from './game';
 import { memoryStore } from './memoryStore';
 import { keys, type Store } from './store';
 
@@ -190,5 +198,127 @@ describe('heartEntry', () => {
       ok: false,
       error: 'closed',
     });
+  });
+});
+
+describe('reportEntry', () => {
+  let store: Store;
+  beforeEach(async () => {
+    store = await dayWith(['viewer', 'a', 'b', 'r1', 'r2', 'r3']);
+  });
+  const report = (userId: string, targetId: string, moderator = false) =>
+    reportEntry(store, { day: 1, userId, targetId, moderator });
+  const hidden = async (id: string) =>
+    id in (await store.hGetAll(keys.hidden(1)));
+
+  it('counts a report without hiding the drawing', async () => {
+    expect(await report('r1', 'a')).toEqual({ ok: true, hidden: false });
+    expect(await hidden('a')).toBe(false);
+  });
+
+  it('hides a drawing for everyone at three reports from different players', async () => {
+    await report('r1', 'a');
+    await report('r2', 'a');
+    expect(await report('r3', 'a')).toEqual({ ok: true, hidden: true });
+    const page = await getGalleryPage(store, { day: 1, userId: 'viewer' });
+    expect(page?.entries.map((e) => e.id)).not.toContain('a');
+    expect(await hidden('b')).toBe(false);
+  });
+
+  it('counts one player once however often they report', async () => {
+    await report('r1', 'a');
+    await report('r1', 'a');
+    expect(await report('r1', 'a')).toEqual({ ok: true, hidden: false });
+    expect(await hidden('a')).toBe(false);
+  });
+
+  it("hides at once on a moderator's report", async () => {
+    expect(await report('r1', 'a', true)).toEqual({ ok: true, hidden: true });
+    expect(await hidden('a')).toBe(true);
+  });
+
+  it('refuses your own entry', async () => {
+    expect(await report('a', 'a', true)).toEqual({ ok: false, error: 'own' });
+    expect(await hidden('a')).toBe(false);
+  });
+
+  it('refuses players who have not submitted', async () => {
+    expect(await report('lurker', 'a')).toEqual({
+      ok: false,
+      error: 'not-submitted',
+    });
+  });
+
+  it('refuses an entry that does not exist', async () => {
+    expect(await report('r1', 'nobody')).toEqual({
+      ok: false,
+      error: 'missing',
+    });
+  });
+
+  it('refuses a closed day', async () => {
+    await store.set(keys.currentDay, '2');
+    expect(await report('r1', 'a')).toEqual({ ok: false, error: 'closed' });
+  });
+});
+
+describe('removeEntry', () => {
+  let store: Store;
+  beforeEach(async () => {
+    store = await dayWith(['a', 'viewer']);
+  });
+
+  const remove = (userId: string) => removeEntry(store, { day: 1, userId });
+  const viewOf = (userId: string) =>
+    getDayView(store, { day: 1, userId, postId: 'post1' });
+
+  it('deletes the drawing from the gallery and the count', async () => {
+    expect(await remove('a')).toEqual({ ok: true });
+    const page = await getGalleryPage(store, { day: 1, userId: 'viewer' });
+    expect(page?.entries).toEqual([]);
+    expect((await viewOf('viewer')).entryCount).toBe(1);
+  });
+
+  it('leaves nothing of the drawing in the day', async () => {
+    await heartEntry(store, { day: 1, userId: 'viewer', targetId: 'a' });
+    await remove('a');
+    expect(await store.hGet(keys.entries(1), 'a')).toBeUndefined();
+    expect(await store.hGet(keys.names(1), 'a')).toBeUndefined();
+    for (const key of [keys.hearts(1), keys.times(1), keys.views(1)]) {
+      expect(await store.zScore(key, 'a')).toBeUndefined();
+    }
+  });
+
+  it('keeps the drawing out of the ranking', async () => {
+    await remove('a');
+    await finalizeDay(store, 1);
+    expect(await store.hGetAll(keys.final(1))).toEqual({
+      count: '1',
+      'rank:viewer': '1',
+    });
+  });
+
+  it('tells the player their drawing is removed', async () => {
+    await remove('a');
+    expect(await viewOf('a')).toMatchObject({ myEntry: null, removed: true });
+    expect((await viewOf('viewer')).removed).toBe(false);
+  });
+
+  it('does not let the player draw again that day', async () => {
+    await remove('a');
+    expect(await submit(store, 'a')).toMatchObject({
+      ok: false,
+      error: 'invalid',
+    });
+    expect(await store.hGet(keys.entries(1), 'a')).toBeUndefined();
+  });
+
+  it('refuses a player with no drawing', async () => {
+    expect(await remove('nobody')).toEqual({ ok: false, error: 'missing' });
+  });
+
+  it('refuses a closed day', async () => {
+    await store.set(keys.currentDay, '2');
+    expect(await remove('a')).toEqual({ ok: false, error: 'closed' });
   });
 });
