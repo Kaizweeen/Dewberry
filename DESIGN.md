@@ -243,6 +243,8 @@ The paint is pixel art because the palette is interface. The line it makes on th
 
 Each drawing sits on paper in a pocket of the waffle panel. Hover lifts it 4px. Focus draws a toast outline. A hearted drawing gets a heart badge at its top right corner.
 
+Report is the small grey button to the left of More and Done, in the 12px label size because it is the rare one. Pressed, it takes the ink edge and white fill of any pressed button, and the instruction plate says "Tap a drawing that breaks the rules to report it. Tap Report again to cancel." The next drawing tapped is reported and leaves its pocket empty, so the other drawings stay where they are. Report mode ends after one report.
+
 ### The pet and its things
 
 The pet stands on the grass at 12 times its drawn size, with the owner's nameplate under it and the owner's edit button beside the nameplate. A pet with no fullness left shows a small pixel "z z". Nothing stands beside the pet: scenery is the background now (see Backgrounds). Clothes are the one place a drawing is shown without paper: lines only, on the pet's head. Food is eaten, so it is never shown in the scene.

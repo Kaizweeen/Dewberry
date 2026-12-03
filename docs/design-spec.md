@@ -253,7 +253,7 @@ A `shared` module used by both client and server, with no dependencies:
 
 ### Server
 
-Seven endpoints:
+Eight endpoints:
 
 | Endpoint | Purpose |
 |---|---|
@@ -261,6 +261,7 @@ Seven endpoints:
 | `POST /api/entry` | Validate and store the viewer's entry, update the streak. |
 | `GET /api/gallery` | Next page of 12 entries for the viewer. |
 | `POST /api/heart` | Spend one heart on an entry. |
+| `POST /api/report` | Report an entry. Hides it at 3 reports, or at once for a moderator. |
 | `GET /api/results` | For a closed day: top three and the viewer's rank. |
 | `GET /api/pet` | The viewer's pet, its fullness, unlocked pets, placed items, the inventory, and servings left on each food. |
 | `POST /api/pet/update` | Choose or switch pet, rename it, place or remove an owned item, feed it one serving of an owned food. |
@@ -301,9 +302,18 @@ Devvit Journeys events are emitted for game start (the first line drawn) and gam
 
 Pixels can still be arranged into something offensive, and winning items are shown to everyone.
 
-- Every gallery entry has a report button. An entry reported by 3 distinct players is hidden from the gallery and from ranking until a moderator acts.
-- Moderator menu actions: remove an entry, restore an entry, revoke an item.
-- A revoked item stays in the data but renders as an empty slot everywhere, and no longer appears in inventories.
+Built on 2026-12-03 (the owner chose "Report for everyone"):
+
+- The gallery has one Report button beside More and Done. Pressing it turns on report mode, and the next drawing tapped is reported instead of hearted. Report mode ends after one report, or when Report is pressed again.
+- A reported drawing leaves the reporter's gallery. An entry reported by 3 distinct players is hidden from the gallery and from ranking for everyone.
+- A report from a moderator of the subreddit hides the entry at once. This is the moderator's remove action: there is no separate menu item, because the gallery shows drawings without names.
+- Only players who have submitted that day can report, a player cannot report their own entry, and reports stop when the day closes.
+
+Known ceilings, not built:
+
+- Three players acting together can hide a rival's drawing. Nothing restores a hidden entry yet. The fix is a moderator restore action.
+- A drawing that has already won and become an item cannot be revoked. The fix is a revoke action that leaves the item in the data but renders it as an empty slot everywhere.
+- The moderator check has not been tried on Reddit. If the lookup fails, the report counts as a player's report.
 
 ## 11. Errors and edge cases
 

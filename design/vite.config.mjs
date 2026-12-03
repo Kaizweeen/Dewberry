@@ -198,6 +198,17 @@ function localGame() {
             });
             return send(res, result.ok ? 200 : 409, result);
           }
+          if (url === '/api/report') {
+            // Send { moderator: true } to try a moderator's report.
+            const body = await readBody(req);
+            const result = await game.reportEntry(store, {
+              day: me.day,
+              userId: me.userId,
+              targetId: typeof body?.targetId === 'string' ? body.targetId : '',
+              moderator: body?.moderator === true,
+            });
+            return send(res, result.ok ? 200 : 409, result);
+          }
           if (url === '/api/pet')
             return send(res, 200, await pets.getPetView(store, ME));
           if (url === '/api/pet/update') {

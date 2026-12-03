@@ -5,6 +5,7 @@ import type {
   PetAction,
   PetResult,
   PetView,
+  ReportResult,
   Results,
   SubmitResult,
 } from '../shared/types';
@@ -74,6 +75,8 @@ export const api = {
   gallery: (): Promise<GalleryPage> => get('/api/gallery'),
   heart: (targetId: string): Promise<HeartResult> =>
     post('/api/heart', { targetId }, [200, 409]),
+  report: (targetId: string): Promise<ReportResult> =>
+    post('/api/report', { targetId }, [200, 409]),
   results: (): Promise<Results> => get('/api/results'),
   pet: (): Promise<PetView> => get('/api/pet'),
   updatePet: (action: PetAction): Promise<PetResult> =>

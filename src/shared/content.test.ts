@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { contentForDay, DAYS } from './content';
 
 describe('daily content', () => {
-  it('has at least 7 days', () => {
-    expect(DAYS.length).toBeGreaterThanOrEqual(7);
+  it('has the 40 days the spec asks for before launch', () => {
+    expect(DAYS.length).toBeGreaterThanOrEqual(40);
   });
 
   it.each(DAYS.map((d, i) => [i + 1, d] as const))(

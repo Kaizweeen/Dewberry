@@ -42,6 +42,9 @@ export function Gallery(props: {
   const [loading, setLoading] = useState(true);
   const [state, setState] = useState<'ready' | 'none' | 'seen-all'>('ready');
   const [note, setNote] = useState<string | null>(null);
+  // Report mode: the next drawing tapped is reported instead of hearted.
+  const [reporting, setReporting] = useState(false);
+  const [reported, setReported] = useState<ReadonlySet<string>>(new Set());
   const loadingRef = useRef(false);
   const giving = useRef(false);
 
@@ -50,6 +53,7 @@ export function Gallery(props: {
     loadingRef.current = true;
     setLoading(true);
     setNote(null);
+    setReporting(false);
     api
       .gallery()
       .then((page) => {
@@ -94,6 +98,35 @@ export function Gallery(props: {
     }
   };
 
+  const report = async (id: string) => {
+    if (giving.current) return;
+    giving.current = true;
+    setNote(null);
+    try {
+      const result = await api.report(id);
+      if (result.ok) {
+        setReported((prev) => new Set(prev).add(id));
+        setNote(
+          result.hidden
+            ? 'Reported. That drawing is now hidden for everyone.'
+            : 'Reported. It is gone from your gallery.'
+        );
+      } else if (result.error === 'closed') {
+        props.onClosed();
+      } else {
+        setNote('That drawing cannot be reported.');
+      }
+    } catch (err) {
+      setNote(messageOf(err));
+    } finally {
+      // One report per press of Report, so a later tap is a heart again.
+      setReporting(false);
+      giving.current = false;
+    }
+  };
+
+  const shown = entries.filter((item) => !reported.has(item.id)).length;
+
   let text = `Other players drew ${props.view.prompt} too. Tap the best ones to give them a heart. Most hearts wins.`;
   if (heartsLeft <= 0) {
     text = 'You gave all your hearts. Come back tomorrow for results.';
@@ -101,6 +134,10 @@ export function Gallery(props: {
   if (state === 'none') text = 'No other drawings yet. Check back later.';
   if (state === 'seen-all') text = 'You have seen every drawing.';
   if (loading && entries.length === 0) text = 'Loading drawings';
+  if (reporting) {
+    text =
+      'Tap a drawing that breaks the rules to report it. Tap Report again to cancel.';
+  }
   if (note !== null) text = note;
 
   return (
@@ -126,6 +163,8 @@ export function Gallery(props: {
       />
       {entries.map((item, i) => {
         const done = hearted.has(item.id);
+        // A reported drawing leaves its pocket empty, so the others stay put.
+        if (reported.has(item.id)) return null;
         return (
           <button
             key={item.id}
@@ -136,9 +175,11 @@ export function Gallery(props: {
               width: 4 * L.k,
               height: 4 * L.k,
             }}
-            aria-label={`Drawing ${i + 1}`}
+            aria-label={
+              reporting ? `Report drawing ${i + 1}` : `Drawing ${i + 1}`
+            }
             aria-pressed={done}
-            onClick={() => void give(item.id)}
+            onClick={() => void (reporting ? report(item.id) : give(item.id))}
           >
             <DrawingArt entry={item.entry} />
             {done && (
@@ -159,10 +200,23 @@ export function Gallery(props: {
           position: 'absolute',
           ...L.buttons,
           display: 'grid',
-          gridTemplateColumns: '1fr 1fr',
+          // Report is the rare one, so it is the small one.
+          gridTemplateColumns: '76px 1fr 1.25fr',
           gap: 8,
         }}
       >
+        <button
+          className="px in btn t12"
+          style={{ height: 60 }}
+          aria-pressed={reporting}
+          disabled={loading || shown === 0}
+          onClick={() => {
+            setNote(null);
+            setReporting((on) => !on);
+          }}
+        >
+          Report
+        </button>
         <button
           className="px in btn t24"
           style={{ height: 60 }}

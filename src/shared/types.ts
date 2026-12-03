@@ -45,6 +45,11 @@ export type HeartResult =
         | 'none-left';
     };
 
+/** `hidden` is true when the report took the drawing out of the day for everyone. */
+export type ReportResult =
+  | { ok: true; hidden: boolean }
+  | { ok: false; error: 'closed' | 'not-submitted' | 'own' | 'missing' };
+
 export type Results = {
   count: number;
   myRank: number | null;

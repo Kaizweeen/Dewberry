@@ -30,6 +30,9 @@ export const keys = {
   hearted: (day: number, userId: string) => `hearted:${day}:${userId}`,
   served: (day: number, userId: string) => `served:${day}:${userId}`,
   hidden: (day: number) => `hidden:${day}`,
+  /** The players who reported this entry, one field per reporter. */
+  reports: (day: number, entryUserId: string) =>
+    `reports:${day}:${entryUserId}`,
   final: (day: number) => `final:${day}`,
   item: (day: number, rank: number) => `item:${day}:${rank}`,
   player: (userId: string) => `player:${userId}`,
