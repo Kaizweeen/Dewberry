@@ -5,6 +5,7 @@ import type {
   PetAction,
   PetResult,
   PetView,
+  RemoveResult,
   ReportResult,
   Results,
   SubmitResult,
@@ -72,6 +73,8 @@ export const api = {
   day: (): Promise<DayView> => get('/api/day'),
   submit: (entry: string): Promise<SubmitResult> =>
     post('/api/entry', { entry }, [200, 400, 409]),
+  removeEntry: (): Promise<RemoveResult> =>
+    post('/api/entry/remove', {}, [200, 409]),
   gallery: (): Promise<GalleryPage> => get('/api/gallery'),
   heart: (targetId: string): Promise<HeartResult> =>
     post('/api/heart', { targetId }, [200, 409]),

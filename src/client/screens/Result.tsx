@@ -1,4 +1,6 @@
 import { navigateTo } from '@devvit/web/client';
+import { useEffect, useRef, useState } from 'react';
+import { ApiFailure, api } from '../api';
 import { DrawingArt } from '../draw/DrawingArt';
 import type { PetId } from '../../shared/pets';
 import type { DayView } from '../../shared/types';
@@ -10,9 +12,41 @@ export function Result(props: {
   pet: PetId;
   onGiveHearts: () => void;
   onHome: () => void;
+  onClosed: () => void;
+  onRemoved: () => void;
 }) {
   const { view } = props;
   const left = view.heartsLeft;
+  // Removing asks first: one press explains what happens, the next one deletes.
+  const [asking, setAsking] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  const removing = useRef(false);
+  // The question starts on the safe answer, for keyboard and screen reader users.
+  const keep = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (asking) keep.current?.focus();
+  }, [asking]);
+
+  const remove = async () => {
+    if (removing.current) return;
+    removing.current = true;
+    try {
+      const result = await api.removeEntry();
+      // 'missing' means the drawing is already gone, which is what was asked.
+      if (result.ok || result.error === 'missing') props.onRemoved();
+      else props.onClosed();
+    } catch (err) {
+      setNote(
+        err instanceof ApiFailure
+          ? err.message
+          : 'Something went wrong. Try again.'
+      );
+      setAsking(false);
+    } finally {
+      removing.current = false;
+    }
+  };
+
   // Like the pet's home: on the wide stage the scene stands in the left half
   // and the panel fills the right half, with a bigger easel.
   const wide = useWide();
@@ -48,7 +82,9 @@ export function Result(props: {
       </div>
       <div className="px" style={panel}>
         <div className="stack" style={{ padding: '20px 16px 16px' }}>
-          <h1 className="t32 display">Your drawing is in</h1>
+          <h1 className="t32 display">
+            {asking ? 'Remove your drawing?' : 'Your drawing is in'}
+          </h1>
           <div
             style={{
               display: 'flex',
@@ -93,42 +129,92 @@ export function Result(props: {
               </span>
             </div>
             <div className="t16" style={{ display: 'grid', gap: 8 }}>
-              <p className="count t24">
-                <Icon name="heart" width={28} height={24} />
-                {view.myHearts}
-                <span className="t16">so far</span>
-              </p>
-              <p>{streakText(view.streak)}</p>
-              <p>Results at 12:00 UTC.</p>
+              {asking ? (
+                <p role="status">
+                  It will be deleted for good. You cannot draw again today.
+                </p>
+              ) : (
+                <>
+                  <p className="count t24">
+                    <Icon name="heart" width={28} height={24} />
+                    {view.myHearts}
+                    <span className="t16">so far</span>
+                  </p>
+                  <p>{streakText(view.streak)}</p>
+                  {note === null ? (
+                    <p>Results at 12:00 UTC.</p>
+                  ) : (
+                    <p role="alert">{note}</p>
+                  )}
+                  {/* The rare one, so it is the small grey one. */}
+                  <button
+                    className="px in btn t12"
+                    style={{ height: 44 }}
+                    onClick={() => {
+                      setNote(null);
+                      setAsking(true);
+                    }}
+                  >
+                    Remove drawing
+                  </button>
+                </>
+              )}
             </div>
           </div>
           <div className="grow"></div>
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: '1fr 60px',
-              gap: 8,
-            }}
-          >
-            <button
-              className="px in btn primary t24"
-              style={{ height: 60 }}
-              disabled={left === 0}
-              onClick={props.onGiveHearts}
+          {asking ? (
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: '1fr 1fr',
+                gap: 8,
+              }}
             >
-              {left === 0
-                ? 'All hearts given'
-                : `Give ${left} ${left === 1 ? 'heart' : 'hearts'}`}
-            </button>
-            <button
-              className="px in btn"
-              style={{ height: 60 }}
-              aria-label="Comments"
-              onClick={() => navigateTo(postUrl(view.postId))}
+              <button
+                className="px in btn t24"
+                style={{ height: 60 }}
+                onClick={() => void remove()}
+              >
+                Remove
+              </button>
+              {/* Keeping is the safe answer, so it is the cream one. */}
+              <button
+                className="px in btn primary t24"
+                style={{ height: 60 }}
+                ref={keep}
+                onClick={() => setAsking(false)}
+              >
+                Keep it
+              </button>
+            </div>
+          ) : (
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: '1fr 60px',
+                gap: 8,
+              }}
             >
-              <Icon name="comment" width={28} height={28} />
-            </button>
-          </div>
+              <button
+                className="px in btn primary t24"
+                style={{ height: 60 }}
+                disabled={left === 0}
+                onClick={props.onGiveHearts}
+              >
+                {left === 0
+                  ? 'All hearts given'
+                  : `Give ${left} ${left === 1 ? 'heart' : 'hearts'}`}
+              </button>
+              <button
+                className="px in btn"
+                style={{ height: 60 }}
+                aria-label="Comments"
+                onClick={() => navigateTo(postUrl(view.postId))}
+              >
+                <Icon name="comment" width={28} height={28} />
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </>

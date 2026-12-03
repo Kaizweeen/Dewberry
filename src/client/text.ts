@@ -9,19 +9,25 @@ export function drawingsText(count: number): string {
   return `${count} ${count === 1 ? 'drawing' : 'drawings'}`;
 }
 
-export type HomeStep = 'draw' | 'hearts' | 'mine';
+export type HomeStep = 'draw' | 'hearts' | 'mine' | 'out';
 
-/** What the home page's main button leads to: drawing, then giving hearts, then your drawing. */
+/**
+ * What the home page's main button leads to: drawing, then giving hearts, then
+ * your drawing. A player who removed their drawing is out until tomorrow.
+ */
 export function homeStep(v: {
   myEntry: string | null;
   heartsLeft: number;
+  removed?: boolean;
 }): HomeStep {
+  if (v.removed === true) return 'out';
   if (v.myEntry === null) return 'draw';
   return v.heartsLeft > 0 ? 'hearts' : 'mine';
 }
 
 /** The line under the prompt on the home page: where the player's day stands. */
 export function homeLine(step: HomeStep, heartsLeft: number): string {
+  if (step === 'out') return 'You removed your drawing. Draw again tomorrow.';
   if (step === 'draw') return 'Mix your own colors. Draw as much as you want.';
   if (step === 'hearts')
     return `Your drawing is in. You have ${heartsLeft} ${

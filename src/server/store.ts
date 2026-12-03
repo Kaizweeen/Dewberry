@@ -12,6 +12,7 @@ export type Store = {
   zAdd(key: string, member: string, score: number): Promise<void>;
   zIncrBy(key: string, member: string, by: number): Promise<number>;
   zScore(key: string, member: string): Promise<number | undefined>;
+  zRem(key: string, members: string[]): Promise<void>;
   /** Every member with its score, lowest score first. */
   zAll(key: string): Promise<{ member: string; score: number }[]>;
 };
@@ -33,6 +34,8 @@ export const keys = {
   /** The players who reported this entry, one field per reporter. */
   reports: (day: number, entryUserId: string) =>
     `reports:${day}:${entryUserId}`,
+  /** The players who removed their own drawing that day, one field per player. */
+  removed: (day: number) => `removed:${day}`,
   final: (day: number) => `final:${day}`,
   item: (day: number, rank: number) => `item:${day}:${rank}`,
   player: (userId: string) => `player:${userId}`,

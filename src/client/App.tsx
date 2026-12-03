@@ -35,6 +35,8 @@ const STEP_SCREEN = {
   draw: 'draw',
   hearts: 'gallery',
   mine: 'result',
+  // Out for the day: the pet's home says so, and its main button is off.
+  out: 'home',
 } as const satisfies Record<HomeStep, Screen>;
 type Failure = { status: number; message: string };
 
@@ -280,6 +282,18 @@ export function App() {
             pet={pet}
             onGiveHearts={() => setScreen('gallery')}
             onHome={() => setScreen('menu')}
+            onClosed={showClosed}
+            onRemoved={() => {
+              setView({
+                ...view,
+                myEntry: null,
+                removed: true,
+                myHearts: 0,
+                entryCount: Math.max(0, view.entryCount - 1),
+              });
+              setScreen('home');
+              refresh();
+            }}
           />
         );
       case 'inventory':

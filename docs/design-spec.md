@@ -253,12 +253,13 @@ A `shared` module used by both client and server, with no dependencies:
 
 ### Server
 
-Eight endpoints:
+Nine endpoints:
 
 | Endpoint | Purpose |
 |---|---|
 | `GET /api/day` | The post's day: prompt, open or closed, entry count, the viewer's entry, streak, hearts left, pet, and any claim summary. Performs the lazy claim. |
 | `POST /api/entry` | Validate and store the viewer's entry, update the streak. |
+| `POST /api/entry/remove` | Delete the viewer's own entry from the open day. They cannot submit again that day. |
 | `GET /api/gallery` | Next page of 12 entries for the viewer. |
 | `POST /api/heart` | Spend one heart on an entry. |
 | `POST /api/report` | Report an entry. Hides it at 3 reports, or at once for a moderator. |
@@ -282,6 +283,7 @@ The server takes the user identity and post from the Devvit request context, nev
 | `served:{day}:{userId}` | set | Entries this viewer has been served |
 | `hidden:{day}` | set | Entries hidden by reports or removed by mods |
 | `reports:{day}:{entryUserId}` | set | Users who reported this entry |
+| `removed:{day}` | set | Players who removed their own entry that day, so they cannot submit again |
 | `final:{day}` | hash | Entry count and each player's rank |
 | `item:{day}:{rank}` | hash | Entry string, colors, category, maker, revoked flag |
 | `player:{userId}` | hash | Streak, best streak, last played day, last claimed day, current pet, placed item ids, fullness and the day it was last set |
@@ -308,6 +310,12 @@ Built on 2026-12-03 (the owner chose "Report for everyone"):
 - A reported drawing leaves the reporter's gallery. An entry reported by 3 distinct players is hidden from the gallery and from ranking for everyone.
 - A report from a moderator of the subreddit hides the entry at once. This is the moderator's remove action: there is no separate menu item, because the gallery shows drawings without names.
 - Only players who have submitted that day can report, a player cannot report their own entry, and reports stop when the day closes.
+
+Removing your own drawing, built on 2026-12-03 because the Devvit Rules ask that players can remove what they made:
+
+- The result page has a Remove drawing button that asks once. On yes, the entry, its maker name, and its hearts, time and view scores are deleted for that day. The entry is gone from the gallery and from ranking.
+- The player is recorded in `removed:{day}` and cannot submit again that day. Their streak and their rewards for the day stay.
+- It works only while the day is open. Hearts other players gave the entry are not handed back.
 
 Known ceilings, not built:
 

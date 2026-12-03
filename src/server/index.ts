@@ -15,6 +15,7 @@ import {
   getGalleryPage,
   getResults,
   heartEntry,
+  removeEntry,
   reportEntry,
   rollover,
   submitEntry,
@@ -122,6 +123,14 @@ api.post(
       targetId: typeof body?.targetId === 'string' ? body.targetId : '',
       moderator: await viewerIsModerator(),
     });
+    return c.json(result, result.ok ? 200 : 409);
+  })
+);
+
+api.post(
+  '/entry/remove',
+  play(async (me, c) => {
+    const result = await removeEntry(store, me);
     return c.json(result, result.ok ? 200 : 409);
   })
 );

@@ -183,6 +183,10 @@ function localGame() {
               result
             );
           }
+          if (url === '/api/entry/remove') {
+            const result = await game.removeEntry(store, me);
+            return send(res, result.ok ? 200 : 409, result);
+          }
           if (url === '/api/gallery') {
             const page = await game.getGalleryPage(store, me);
             if (!page)

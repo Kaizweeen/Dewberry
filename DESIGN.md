@@ -265,6 +265,8 @@ The menu art in `public/art/menu-*.png` is the owner's pixel art recovered pixel
 
 On the result page the player's drawing sits on the owner's easel, at 5 times its drawn size. The drawing is shown as lines only, on the easel's own canvas, and it redraws once when the page opens.
 
+Beside the easel, under the hearts and the streak, is a small grey Remove drawing button (12px, like Report: the rare one is the small one). Pressing it turns the same plate into a question, "Remove your drawing?", with what will happen in place of the numbers and two buttons in place of Give hearts: a grey Remove and a cream Keep it. Keeping is the safe answer, so it is the one cream button on that plate and it takes the focus. After a removal the pet's home says "You removed your drawing. Draw again tomorrow." and its main button reads Tomorrow and is off.
+
 ### Fullness
 
 Three pixel dewberries in a row, the same pattern as hearts: purple when full, an empty grey outline when not. The row always shows all three. On Home it sits on a small plate to the left of the nameplate, at 2 times. On the Food tab it sits beside the Feed button, larger. Its label says the same thing in words.
