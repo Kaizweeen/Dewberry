@@ -243,6 +243,8 @@ The paint is pixel art because the palette is interface. The line it makes on th
 
 Each drawing sits on paper in a pocket of the waffle panel. Hover lifts it 4px. Focus draws a toast outline. A hearted drawing gets a heart badge at its top right corner.
 
+Report is the small grey button to the left of More and Done, in the 12px label size because it is the rare one. Pressed, it takes the ink edge and white fill of any pressed button, and the instruction plate says "Tap a drawing that breaks the rules to report it. Tap Report again to cancel." The next drawing tapped is reported and leaves its pocket empty, so the other drawings stay where they are. Report mode ends after one report.
+
 ### The pet and its things
 
 The pet stands on the grass at 12 times its drawn size, with the owner's nameplate under it and the owner's edit button beside the nameplate. A pet with no fullness left shows a small pixel "z z". Nothing stands beside the pet: scenery is the background now (see Backgrounds). Clothes are the one place a drawing is shown without paper: lines only, on the pet's head. Food is eaten, so it is never shown in the scene.
@@ -262,6 +264,8 @@ The menu art in `public/art/menu-*.png` is the owner's pixel art recovered pixel
 ### The easel
 
 On the result page the player's drawing sits on the owner's easel, at 5 times its drawn size. The drawing is shown as lines only, on the easel's own canvas, and it redraws once when the page opens.
+
+Beside the easel, under the hearts and the streak, is a small grey Remove drawing button (12px, like Report: the rare one is the small one). Pressing it turns the same plate into a question, "Remove your drawing?", with what will happen in place of the numbers and two buttons in place of Give hearts: a grey Remove and a cream Keep it. Keeping is the safe answer, so it is the one cream button on that plate and it takes the focus. After a removal the pet's home says "You removed your drawing. Draw again tomorrow." and its main button reads Tomorrow and is off.
 
 ### Fullness
 

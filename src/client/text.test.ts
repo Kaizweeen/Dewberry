@@ -30,6 +30,12 @@ describe('homeStep', () => {
     expect(homeStep({ myEntry: '[]', heartsLeft: 2 })).toBe('hearts');
     expect(homeStep({ myEntry: '[]', heartsLeft: 0 })).toBe('mine');
   });
+
+  it('is out for the day once the player removes their drawing', () => {
+    expect(homeStep({ myEntry: null, heartsLeft: 5, removed: true })).toBe(
+      'out'
+    );
+  });
 });
 
 describe('homeLine', () => {

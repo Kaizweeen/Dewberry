@@ -20,5 +20,8 @@ export const redisStore: Store = {
   },
   zIncrBy: (k, member, by) => redis.zIncrBy(k, member, by),
   zScore: (k, member) => redis.zScore(k, member),
+  zRem: async (k, members) => {
+    await redis.zRem(k, members);
+  },
   zAll: (k) => redis.zRange(k, 0, -1, { by: 'rank' }),
 };

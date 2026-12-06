@@ -10,6 +10,8 @@ export type DayView = {
   category: Category;
   entryCount: number;
   myEntry: string | null;
+  /** True when the player removed their drawing today. They draw again tomorrow. */
+  removed: boolean;
   myHearts: number;
   streak: number;
   heartsLeft: number;
@@ -44,6 +46,14 @@ export type HeartResult =
         | 'already'
         | 'none-left';
     };
+
+/** `hidden` is true when the report took the drawing out of the day for everyone. */
+export type ReportResult =
+  | { ok: true; hidden: boolean }
+  | { ok: false; error: 'closed' | 'not-submitted' | 'own' | 'missing' };
+
+export type RemoveResult =
+  { ok: true } | { ok: false; error: 'closed' | 'missing' };
 
 export type Results = {
   count: number;
