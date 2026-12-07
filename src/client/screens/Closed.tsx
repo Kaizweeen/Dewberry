@@ -5,7 +5,8 @@ import type { PetId } from '../../shared/pets';
 import type { DayView, Results } from '../../shared/types';
 import { api, ApiFailure } from '../api';
 import { ordinal } from '../ordinal';
-import { drawingsText, postUrl } from '../text';
+import { postUrl } from '../../shared/winners';
+import { drawingsText } from '../text';
 import { Icon, PET_PX, Pet, useWide } from '../ui';
 
 type Place = Results['top'][number];

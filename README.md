@@ -51,7 +51,7 @@ A day takes about two minutes. The reason to come back tomorrow is to see how yo
 
 1. **Draw.** Open the day's post and draw the prompt on one square sheet of paper. You get one drawing a day, and it cannot be changed after you submit it. You can remove it while the day is open (see [Removing your drawing](#removing-your-drawing)).
 2. **Give hearts.** Once you have submitted, the gallery shows you other players' drawings, twelve at a time. You have five hearts a day, one per drawing, and none for your own.
-3. **See the results.** When the next day's post goes up, the old day closes. Drawings are ranked by hearts, and the top three stand on the podium.
+3. **See the results.** When the next day's post goes up, the old day closes. Drawings are ranked by hearts, and the top three stand on the podium. The app pins a comment on the new post that names the three winners and links to the podium, and the new day's game has a Yesterday's winners button that opens it.
 
 A day's post stays open until the next one is created, so every day lasts 24 hours. The home page has one main button that follows where you are in the day: draw, then give hearts, then look at your drawing.
 
@@ -113,6 +113,7 @@ Changed your mind about what you drew? Open Your drawing from the pet's home and
 Dewberry needs no setup. Installing it on a subreddit posts day 1 straight away. After that a new day's post goes up by itself at 12:00 UTC, and the day before closes.
 
 - **Starting a day early.** The subreddit menu has "Dewberry: force a new day" for moderators. It closes the current day and posts the next one at once.
+- **The winners comment.** When a day with drawings closes, the app comments on the new post with the top three (as u/name, so Reddit notifies them) and pins it. A day nobody drew on gets no comment. If the comment fails, the new day still opens.
 - **Removing a drawing.** Use the same Report button as players. A moderator's report hides the drawing from the gallery and the ranking immediately. A hidden drawing cannot be brought back yet.
 - **If the daily job runs twice.** Nothing happens. A second run within 12 hours is ignored, and a run that died halfway can be taken over by a later one once 10 minutes have passed.
 
@@ -146,15 +147,15 @@ flowchart LR
 
 ### Devvit features used
 
-| Feature        | How Dewberry uses it                                                                                     |
-| -------------- | -------------------------------------------------------------------------------------------------------- |
-| Custom posts   | One post per day. `splash.html` is a light inline view for the feed, `game.html` is the expanded game.   |
-| Scheduler      | A cron job at `0 12 * * *` closes the day, ranks it, and creates the next post.                          |
-| Triggers       | `onAppInstall` posts day 1, so a new subreddit has a game without any setup.                             |
-| Menu items     | "Dewberry: force a new day", shown to moderators in the subreddit menu.                                  |
-| Redis          | All game state: entries, hearts, views, reports, rankings, items and player progress.                    |
-| Reddit API     | Creating the daily post, reading the player's username, and checking whether a reporter is a moderator.  |
-| Client helpers | `requestExpandedMode` to open the game, `exitExpandedMode` for QUIT, `navigateTo` to reach today's post. |
+| Feature        | How Dewberry uses it                                                                                                                                     |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Custom posts   | One post per day. `splash.html` is a light inline view for the feed, `game.html` is the expanded game.                                                   |
+| Scheduler      | A cron job at `0 12 * * *` closes the day, ranks it, and creates the next post.                                                                          |
+| Triggers       | `onAppInstall` posts day 1, so a new subreddit has a game without any setup.                                                                             |
+| Menu items     | "Dewberry: force a new day", shown to moderators in the subreddit menu.                                                                                  |
+| Redis          | All game state: entries, hearts, views, reports, rankings, items and player progress.                                                                    |
+| Reddit API     | Creating the daily post, pinning a comment with the day before's winners, reading the player's username, and checking whether a reporter is a moderator. |
+| Client helpers | `requestExpandedMode` to open the game, `exitExpandedMode` for QUIT, `navigateTo` to reach today's post.                                                 |
 
 ### The client
 

@@ -4,7 +4,8 @@ import { ApiFailure, api } from '../api';
 import { DrawingArt } from '../draw/DrawingArt';
 import type { PetId } from '../../shared/pets';
 import type { DayView } from '../../shared/types';
-import { postUrl, streakText } from '../text';
+import { postUrl } from '../../shared/winners';
+import { streakText } from '../text';
 import { Icon, Origin, PetScene, WIDE_SCENE, useWide } from '../ui';
 
 export function Result(props: {
@@ -77,6 +78,15 @@ export function Result(props: {
       >
         <img src="/art/home-btn.png" alt="" />
       </button>
+      {view.winnersPostId !== null && (
+        <button
+          className="px btn t12"
+          style={{ left: 64, top: 12, width: 132, height: 44 }}
+          onClick={() => navigateTo(postUrl(view.winnersPostId ?? ''))}
+        >
+          Yesterday's winners
+        </button>
+      )}
       <div className="px tab t16" style={{ right: 12, top: 12 }}>
         <span>Day {view.day}</span>
       </div>

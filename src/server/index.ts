@@ -9,6 +9,7 @@ import {
 } from '@devvit/web/server';
 import type { UiResponse } from '@devvit/web/shared';
 import { contentForDay } from '../shared/content';
+import { winnersComment } from '../shared/winners';
 import {
   currentDay,
   getDayView,
@@ -165,10 +166,36 @@ api.post(
   })
 );
 
+/** The comment about a closed day's top three, or null when there is nothing to say. */
+async function winnersText(closed: number): Promise<string | null> {
+  if (closed < 1) return null;
+  const [results, podiumPostId] = await Promise.all([
+    getResults(store, { day: closed, userId: '' }),
+    store.get(keys.dayPost(closed)),
+  ]);
+  return winnersComment({
+    day: closed,
+    ...contentForDay(closed),
+    top: results.top,
+    podiumPostId: podiumPostId ?? null,
+  });
+}
+
 async function createPost(day: number): Promise<string> {
   const post = await reddit.submitCustomPost({
     title: `Dewberry day ${day}: ${contentForDay(day).prompt}`,
   });
+  // The day before is ranked before this runs (see rollover), so its winners
+  // are known. A comment that fails must never stop the new day from opening.
+  try {
+    const text = await winnersText(day - 1);
+    if (text !== null) {
+      const comment = await reddit.submitComment({ id: post.id, text });
+      await comment.distinguish(true);
+    }
+  } catch (err) {
+    console.error(err);
+  }
   return post.id;
 }
 

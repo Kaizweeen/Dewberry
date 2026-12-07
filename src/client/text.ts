@@ -130,8 +130,3 @@ export function unlockLine(slots: number): string {
     ? 'Reach a 30 day streak to unlock another pet.'
     : 'Reach a 7 day streak to unlock another pet.';
 }
-
-/** The comments page of a post, from its t3_ id. */
-export function postUrl(postId: string): string {
-  return `https://www.reddit.com/comments/${postId.replace(/^t3_/, '')}`;
-}
