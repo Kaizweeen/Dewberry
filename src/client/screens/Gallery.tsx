@@ -1,5 +1,7 @@
+import { navigateTo } from '@devvit/web/client';
 import { useEffect, useRef, useState } from 'react';
 import type { DayView, GalleryPage } from '../../shared/types';
+import { postUrl } from '../../shared/winners';
 import { ApiFailure, api } from '../api';
 import { DrawingArt } from '../draw/DrawingArt';
 import { Hearts, Icon, useWide } from '../ui';
@@ -131,7 +133,14 @@ export function Gallery(props: {
   if (heartsLeft <= 0) {
     text = 'You gave all your hearts. Come back tomorrow for results.';
   }
-  if (state === 'none') text = 'No other drawings yet. Check back later.';
+  // With nothing left to look at here, yesterday's podium is the next thing to see.
+  const winners = state === 'ready' ? null : props.view.winnersPostId;
+  if (state === 'none') {
+    text =
+      winners === null
+        ? 'No other drawings yet. Check back later.'
+        : "No other drawings yet. See yesterday's winners while you wait.";
+  }
   if (state === 'seen-all') text = 'You have seen every drawing.';
   if (loading && entries.length === 0) text = 'Loading drawings';
   if (reporting) {
@@ -217,14 +226,25 @@ export function Gallery(props: {
         >
           Report
         </button>
-        <button
-          className="px in btn t24"
-          style={{ height: 60 }}
-          disabled={loading || state !== 'ready'}
-          onClick={() => load(false)}
-        >
-          More
-        </button>
+        {winners === null ? (
+          <button
+            className="px in btn t24"
+            style={{ height: 60 }}
+            disabled={loading || state !== 'ready'}
+            onClick={() => load(false)}
+          >
+            More
+          </button>
+        ) : (
+          <button
+            className="px in btn t16"
+            style={{ height: 60 }}
+            aria-label="Yesterday's winners"
+            onClick={() => navigateTo(postUrl(winners))}
+          >
+            Winners
+          </button>
+        )}
         <button
           className="px in btn primary t32"
           style={{ height: 60 }}

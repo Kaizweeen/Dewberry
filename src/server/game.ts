@@ -43,6 +43,8 @@ export async function getDayView(
     player,
     todayPostId,
     removed,
+    beforePostId,
+    beforeCount,
   ] = await Promise.all([
     store.hGet(keys.entries(a.day), a.userId),
     store.hLen(keys.entries(a.day)),
@@ -51,6 +53,8 @@ export async function getDayView(
     playerState(store, a.userId),
     store.get(keys.dayPost(today)),
     store.hGet(keys.removed(a.day), a.userId),
+    store.get(keys.dayPost(a.day - 1)),
+    store.hGet(keys.final(a.day - 1), 'count'),
   ]);
   const claim = await claimRewards(store, a.userId);
   const pet = await getPetView(store, a.userId);
@@ -59,6 +63,8 @@ export async function getDayView(
     postId: a.postId,
     open: a.day === today,
     todayPostId: todayPostId ?? null,
+    // An empty podium is not worth a visit, so only a day with drawings is offered.
+    winnersPostId: Number(beforeCount ?? 0) > 0 ? (beforePostId ?? null) : null,
     prompt: content.prompt,
     category: content.category,
     entryCount,

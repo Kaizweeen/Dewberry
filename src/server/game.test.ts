@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { getDayView, submitEntry } from './game';
+import { getDayView, rollover, submitEntry } from './game';
 import { memoryStore } from './memoryStore';
 import { keys, type Store } from './store';
 
@@ -139,6 +139,38 @@ describe('getDayView', () => {
       postId: 'post1',
     });
     expect(view).toMatchObject({ open: false, todayPostId: 'post2' });
+  });
+
+  it('points at the day before when that day had drawings', async () => {
+    const store = await storeOnDay(1);
+    await submit(store, 1, 'u1');
+    await rollover(store, {
+      now: 0,
+      force: true,
+      createPost: async (day) => `post${day}`,
+    });
+    const view = await getDayView(store, {
+      day: 2,
+      userId: 'u2',
+      postId: 'post2',
+    });
+    expect(view.winnersPostId).toBe('post1');
+  });
+
+  it('has no winners to point at on day 1 or after an empty day', async () => {
+    const store = await storeOnDay(1);
+    const me = { userId: 'u1', postId: 'post1' };
+    expect(
+      (await getDayView(store, { day: 1, ...me })).winnersPostId
+    ).toBeNull();
+    await rollover(store, {
+      now: 0,
+      force: true,
+      createPost: async (day) => `post${day}`,
+    });
+    expect(
+      (await getDayView(store, { day: 2, ...me })).winnersPostId
+    ).toBeNull();
   });
 
   it('shows a lapsed streak as zero', async () => {

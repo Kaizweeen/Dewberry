@@ -6,6 +6,8 @@ export type DayView = {
   postId: string;
   open: boolean;
   todayPostId: string | null;
+  /** The post of the day before, when that day had drawings. Its page shows the podium. */
+  winnersPostId: string | null;
   prompt: string;
   category: Category;
   entryCount: number;
